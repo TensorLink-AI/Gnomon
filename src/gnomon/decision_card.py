@@ -152,4 +152,5 @@ def record_card(ledger, card: dict) -> str:
         policy={"kind": CARD_KIND, "rule": card["rule"], "cost_file": card["cost_file"]},
         inputs={"kind": CARD_KIND, "as_of": card["as_of"], "subject": card["subject"],
                 "forecast": card["forecast"], **card["inputs"]},
-        action={"action": card["action"], "action_authorized": False, "estimates": card["estimates"]})
+        action={"action": card["action"], "action_authorized": False, "estimates": card["estimates"],
+                **({"memory": card["memory"]} if "memory" in card else {})})

@@ -710,6 +710,35 @@ class TemporalLedger:
                     and (not recorded_as_of or outcome["recorded_at"] <= _time(recorded_as_of))]
         return {**json.loads(row[0]), "recorded_at": row[1], "outcomes": outcomes}
 
+    def decisions_as_of(self, kind: str, *, source_as_of: str, recorded_as_of: str | None = None) -> list[dict]:
+        """Every decision of one ``inputs.kind``, each with only the outcomes known at the cutoffs.
+
+        Read-only, oldest decision first. ``source_as_of`` hides outcomes whose source became
+        available later. ``recorded_as_of`` also hides decisions and outcomes recorded later.
+        This is the read a policy needs to learn from its own settled record without seeing
+        anything from the future.
+        """
+        if not isinstance(kind, str) or not kind:
+            raise ForecastAdapterError("kind must be a nonempty string")
+        source_cutoff = _time(source_as_of, "source_as_of")
+        recorded_cutoff = _time(recorded_as_of, "recorded_as_of") if recorded_as_of else None
+        with self._connect() as conn:
+            decisions = conn.execute(
+                "SELECT decision_id, payload_json, recorded_at FROM decisions "
+                "WHERE json_extract(payload_json, '$.inputs.kind')=? ORDER BY recorded_at, rowid", (kind,)).fetchall()
+            outcomes = conn.execute(
+                "SELECT o.decision_id, o.payload_json, o.recorded_at FROM decision_outcomes o "
+                "JOIN decisions d ON d.decision_id=o.decision_id "
+                "WHERE json_extract(d.payload_json, '$.inputs.kind')=? ORDER BY o.rowid", (kind,)).fetchall()
+        visible: dict[str, list[dict]] = {}
+        for decision_id, payload, recorded_at in outcomes:
+            outcome = {**json.loads(payload), "recorded_at": recorded_at}
+            if outcome["source_available_at"] <= source_cutoff and (not recorded_cutoff or recorded_at <= recorded_cutoff):
+                visible.setdefault(decision_id, []).append(outcome)
+        return [{**json.loads(payload), "recorded_at": recorded_at, "outcomes": visible.get(decision_id, [])}
+                for decision_id, payload, recorded_at in decisions
+                if not recorded_cutoff or recorded_at <= recorded_cutoff]
+
     def record_decision_summary(self, *, execution_id, rationale, assumptions,
                                 invalidation_conditions, context, evidence_refs=None, operator_context=None):
         """Record a bounded selection summary. Context carries source times and provenance."""
