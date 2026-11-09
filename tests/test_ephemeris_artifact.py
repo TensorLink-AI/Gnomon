@@ -45,6 +45,7 @@ def test_replay_returns_the_saved_quantiles_and_says_where_they_came_from():
 
 def test_replay_refuses_anything_it_does_not_hold():
     provider = ArtifactReplayProvider([artifact()])
+    assert provider.covers(request()) and not provider.covers(request("s1", (3, 4, 6)))
     for bad in (request("s1", (3, 4, 6)),                    # one history value differs
                 request("s2", (3, 4, 5)),                    # right history, wrong series
                 request("s1", frequency="W"), request("s1", horizon=2),

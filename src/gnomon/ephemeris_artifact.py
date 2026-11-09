@@ -72,6 +72,14 @@ class ArtifactReplayProvider:
                                            details={"series_id": series_id})
             self._index[key] = (artifact, i)
 
+    def covers(self, request: ForecastRequest) -> bool:
+        """Whether a saved artifact holds this exact series, history, frequency and horizon.
+
+        The inference engine withholds provider error text, so callers that want
+        to say "this forecast was never bought" should ask here first.
+        """
+        return _key(request.series_id, request.history, request.frequency, request.horizon) in self._index
+
     def forecast(self, request: ForecastRequest) -> ForecastResult:
         found = self._index.get(_key(request.series_id, request.history, request.frequency, request.horizon))
         if found is None:
