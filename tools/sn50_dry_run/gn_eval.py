@@ -25,6 +25,7 @@ for key, ch in CH.items():
     a, T = key.split("|"); T = int(T)
     for n in ("gnomon", "fixed", "sel"):
         EXTRA[(n + "|x", a, T)] = CNT[i, CI[ch[n]]]
+    EXTRA[("default|x", a, T)] = CNT[i, CI["m:timestral-209m|lagfix*0.9"]]
 for u, a, T, c in field.db.execute("SELECT uid, asset, T, c FROM fc WHERE pot='1h116' AND T>=? AND T<?", (b0 - SEL.FIT_S, b0 + SEL.BLOCK_S)):
     EXTRA[("live116|x", a, T - T % 900)] = np.frombuffer(c, np.uint16).reshape(4, D.B)
 
@@ -43,7 +44,7 @@ class Pot: name = "1h"
 
 
 # rounds the game iterates are the shadow DB's fq rounds; all candidates' EXTRA keys use the same (asset, T)
-names = ["gnomon|x", "fixed|x", "sel|x", "live116|x"]
+names = ["gnomon|x", "fixed|x", "sel|x", "default|x", "live116|x"]
 t0 = time.time(); built = build(Pot, b0, shadow, store, field, ["BTC", "ETH", "SOL", "XRP"], names=names)
 if built is None:
     print("no game"); sys.exit()

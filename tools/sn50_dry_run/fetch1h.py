@@ -68,7 +68,7 @@ def one(key):
 
 
 n = done = 0; t0 = time.time()
-with ThreadPoolExecutor(8) as ex:
+with ThreadPoolExecutor(int(__import__('os').environ.get('FETCH_WORKERS', '8'))) as ex:
     for key, rows, err in ex.map(one, keys):
         done += 1
         if err:
