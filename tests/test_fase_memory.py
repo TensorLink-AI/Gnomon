@@ -129,7 +129,7 @@ def test_replay_never_uses_unmatured_losses():
 
 
 def test_accelerated_group_distances_match_pure_with_missing_and_constants():
-    np = pytest.importorskip('numpy')
+    pytest.importorskip('numpy')
     from gnomon.episodic_memory_fast import bounded_distances
     names = ['fase:zero_ratio','fase:missing_ratio','fase:change_strength','context:mkt','context:vol']
     vectors = [dict(zip(names,v)) for v in ([0,None,1,2,3],[0,1,0,None,3],[0,2,3,1,3])]

@@ -359,7 +359,6 @@ def test_malformed_approval_cannot_record_live_intent(decisions, tmp_path, field
 
 
 def test_volatility_reference_runs_and_volatility_models_beat_last_value(tmp_path, monkeypatch, capsys):
-    import sys
     monkeypatch.chdir(tmp_path)
     monkeypatch.syspath_prepend(str(SKILL / "scripts"))
     [code] = re.findall(r"```python\n(.*?)\n```", (SKILL / "references/volatility.md").read_text(), re.S)
