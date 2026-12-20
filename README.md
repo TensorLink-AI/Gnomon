@@ -2,13 +2,14 @@
 
 **Local time-series analysis for AI agents.**
 
-Gnomon checks your data, calculates what changed and tests forecasts against
-what actually happened. Run it from the command line or give your agent
-read-only access to published results through the Model Context Protocol (MCP).
+A missing sales report can look like a drop in demand. Gnomon checks that
+the expected records are there, shows which stores account for the change
+and flags gaps in the evidence. With a scheduled refresh, your agent can show you what
+needs a closer look each week before you change staffing or stock orders.
 
-You choose what the agent can see. For example, you can share weekly
-sales totals and a breakdown by store while keeping individual records in
-your own database.
+Run Gnomon locally to check business metrics and test forecasts against actual
+outcomes. Through the Model Context Protocol (MCP), your agent can read the
+summaries you choose to share while individual records stay in your database.
 
 ## How an agent investigates a revenue drop
 
