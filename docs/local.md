@@ -26,7 +26,7 @@ another format needs the same command and argument array.
 
 Without Docker, omit `--docker` to use the installed interpreter. That process
 inherits your operating system permissions. Use a dedicated account and virtual
-environment. Never give an untrusted assistant shell, Docker socket, filesystem or
+environment. Never give an untrusted agent shell, Docker socket, filesystem or
 other connector access to the publisher. Use separate projects and operating system
 access controls per audience. Anyone with access to the reader can see **every**
 published metric. The stdio reader has no user login or role management.
@@ -100,7 +100,7 @@ Set `min_contributors` to require an upstream integer `contributors` count per
 segment-day on the primary source. A missing or low count withholds the entire
 metric. Set `min_active_days` to require that many nonzero days per segment in
 each comparison week. Neither rule guarantees anonymity or detects every omission.
-Review overlapping releases and small groups before enabling the assistant.
+Review overlapping releases and small groups before enabling the agent.
 
 Published segments inherit the aggregate alert threshold. Use
 `segment_alert_pct` for an independent threshold, including anonymous warnings
@@ -113,7 +113,7 @@ and lower days compare corresponding weekdays within the two weeks.
 ## Reader permissions
 
 Review the approved aliases, units, thresholds and control sources before
-connecting an assistant. Use a dedicated nonroot account. The Unix Docker
+connecting an agent. Use a dedicated nonroot account. The Unix Docker
 launcher uses your UID. For a root publisher it uses UID 65534 with group 0
 and grants that group read access to the publication. Keep the project on
 one trusted local filesystem with advisory locking.
@@ -174,7 +174,7 @@ Restart the whole question on `revision_conflict`. Unpinned checks and outlooks
 also guard against a stale preceding investigation until rediscovery.
 
 All summary fields, dates, aliases, breakdowns when enabled, receipt and diagnostics
-can reach the assistant provider. Aggregates can reveal sensitive facts through small
+can reach your AI provider. Aggregates can reveal sensitive facts through small
 groups or differencing across refreshes. Review `public/latest.json` before connecting.
 Keep source paths, customer names, notes, credentials and unrelated files out of
 the mount. Use a local model if even summaries must stay offline.

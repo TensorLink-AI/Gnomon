@@ -1,16 +1,16 @@
 # Gnomon
 
-**Local time-series analysis for AI assistants.**
+**Local time-series analysis for AI agents.**
 
 Gnomon checks your data, calculates what changed and tests forecasts against
-what actually happened. You can use it from the command line or let an AI
-assistant read the results through the Model Context Protocol (MCP).
+what actually happened. Run it from the command line or give your agent
+read-only access to published results through the Model Context Protocol (MCP).
 
-You choose what the assistant can see. For example, you can share weekly
+You choose what the agent can see. For example, you can share weekly
 sales totals and a breakdown by store while keeping individual records in
 your own database.
 
-## What can the assistant tell you?
+## How an agent investigates a revenue drop
 
 > Revenue fell 12% this week. Was it one store or both?
 
@@ -53,7 +53,7 @@ gnomon brief ~/gnomon-shop
 Choose a new directory for the demo. To inspect the published JSON that the server
 reads, run `gnomon show ~/gnomon-shop`.
 
-## Connect your assistant
+## Connect your agent
 
 With Docker running locally, build the read-only server and generate the
 configuration for your MCP client.
@@ -70,7 +70,7 @@ Add the printed server entry to your client's MCP settings. Then ask:
 
 The Docker reader has no network access and mounts only the published
 report directory. **Your AI provider can see everything in the report.**
-Review it before connecting, and check whether the assistant has other ways
+Review it before connecting, and check whether the agent has other ways
 to access your files.
 
 ## Use your own data
@@ -94,4 +94,4 @@ Install the development tools with `python -m pip install -e '.[dev]'` and run
 `pytest -q`. To include the Docker isolation test, build the reader image
 above and run `GNOMON_DOCKER=1 pytest -q`.
 
-[Operator guide](docs/local.md) · [Assistant instructions](skills/use-gnomon/SKILL.md) · [Apache 2.0 license](LICENSE)
+[Operator guide](docs/local.md) · [Agent instructions](skills/use-gnomon/SKILL.md) · [Apache 2.0 license](LICENSE)
