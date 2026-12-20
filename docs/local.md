@@ -248,3 +248,52 @@ retain prior labels but require fresh review. Compare stable settings in
 a separate project per trial. A stale or unmatched receipt gives
 `no_current_comparison`. If shadow recording fails, check stderr and retain
 all alerts. The preview is never an authority to dismiss a signal.
+
+## Series forecasts
+
+Use one gap-free series per CSV. The default columns are `time,value`.
+Supply dates (UTC midnight) or timestamps with an explicit offset. Rows must
+be ordered at a constant UTC interval. Use completed observations available
+at each origin. Session gaps, revised history and delayed releases need
+upstream handling. Never fill closed sessions to force a match.
+
+```bash
+gnomon forecast closes.csv --series BTCUSD --unit USD --target close \
+  --horizon 2 --season 24 --out next.json
+gnomon score next.json --series BTCUSD --unit USD --actuals observed.csv
+```
+
+Here closes.csv has columns `time,close` with hourly values. The season is
+24 observations. The three default backtest folds each predict two points
+from strictly earlier history. Supply at least 30 rows for this example
+(folds × horizon plus the larger of seven or season). Change `--folds`
+or omit `--season` to skip the seasonal candidate. The alternatives are
+the last observed value and the trailing seven-observation median.
+The report compares mean absolute errors in the input unit per point.
+Use `review` for published weekly totals.
+
+The actuals file needs the same time and target headers and exactly the
+two future times. Optional `series` and `unit` columns in either input are
+checked against the CLI. Without them, the operator asserts identity.
+Store the new JSON privately before outcomes arrive. Its checksum detects
+accidental changes. It cannot attest to issuance time or prevent rewriting.
+
+For one independently generated point forecast, add `--external model.csv`
+at forecast time. Example with illustrative values for a history ending
+at 00:00 UTC, using an example model label.
+
+```csv
+model,series,unit,origin,time,prediction
+example-v1,BTCUSD,USD,2026-01-01T00:00Z,2026-01-01T01:00Z,95000
+example-v1,BTCUSD,USD,2026-01-01T00:00Z,2026-01-01T02:00Z,95100
+```
+
+For Cascade Market, export one point per target (e.g. the median close)
+and use a revision-specific model label. Gnomon checks dates and identity
+and scores these alongside the local forecasts on the new batch only.
+It cannot verify the model's training cutoff or run the checkpoint.
+No raw file tools are exposed over MCP.
+
+Adapted from Apache-2.0 TensorLink-AI/ep revision 5e8856d. The rolling
+comparison replaces ep's forecast check. Prediction and scoring use
+Gnomon's own receipts. Old ep prediction files remain readable with ep.

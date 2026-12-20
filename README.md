@@ -44,6 +44,13 @@ the approved summaries.** Review them first and restrict other agent tools.
 | Is the percentage change correct? | `gnomon_check_change` |
 | What could next week look like? | `gnomon_outlook` |
 
+## Forecast a series locally
+
+Use `gnomon forecast` for a regular series such as hourly closing prices.
+It includes rolling backtests. Save the forecasts and use `gnomon score`
+when actuals arrive. [CSV example and external model format](docs/local.md#series-forecasts).
+No ep installation, credentials or model downloads required.
+
 ## Operate
 
 Set up [your own daily CSV or SQLite extract](docs/local.md). Run
@@ -64,7 +71,7 @@ before changing any notification rules. All existing checks and exit codes still
 
 ## Moving from the pilot
 
-This is 2.0 alpha 3. Disconnect older readers before upgrading. The new reader
+This is 2.0 alpha 4. Disconnect older readers before upgrading. The new reader
 requires a fresh publication. Fractional amounts and percentages travel as exact
 decimal strings. Review the [migration checklist](docs/local.md#upgrade-safely).
  Pilot `gnomon local …` commands still work. Rebuild

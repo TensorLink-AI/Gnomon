@@ -18,11 +18,41 @@ def main(argv=None):
     )
     parser.add_argument("--version", action="version", version=__version__)
     actions = parser.add_subparsers(required=True, dest="mode")
+    forecast = actions.add_parser(
+        "forecast", help="Backtest and forecast one regular CSV series"
+    )
     score = actions.add_parser(
+        "score", help="Score a saved series forecast against dated actuals"
+    )
+    for cmd in (forecast, score):
+        cmd.add_argument("path", type=Path)
+        cmd.add_argument(
+            "--series", required=True, help="Series identifier, e.g. BTCUSD"
+        )
+        cmd.add_argument("--unit", required=True)
+    forecast.add_argument("--time", default="time")
+    forecast.add_argument("--target", default="value")
+    forecast.add_argument(
+        "--horizon", required=True, type=int, help="Number of observations ahead"
+    )
+    forecast.add_argument(
+        "--season", type=int, default=0, help="Optional seasonal lag in observations"
+    )
+    forecast.add_argument("--folds", type=int, default=3)
+    forecast.add_argument(
+        "--external",
+        type=Path,
+        help="Optional dated point forecasts CSV for this origin",
+    )
+    forecast.add_argument(
+        "--out", type=Path, help="New private JSON file for later scoring"
+    )
+    score.add_argument("--actuals", type=Path, required=True)
+    review_cmd = actions.add_parser(
         "review", help="Compare an archived forecast with the current matching week"
     )
-    score.add_argument("path", type=Path, metavar="PROJECT")
-    score.add_argument("receipt")
+    review_cmd.add_argument("path", type=Path, metavar="PROJECT")
+    review_cmd.add_argument("receipt")
     config = actions.add_parser(
         "config", help="Print MCP host settings for this publication"
     )
@@ -58,6 +88,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     try:
+        if args.mode in ("forecast", "score"):
+            from .series import run
+
+            return run(args)
         root = args.path.absolute()
         if args.mode == "config":
             return print_config(root, args.docker)
