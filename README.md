@@ -56,11 +56,15 @@ at UTC midnight. A comparison needs 14 complete days. An outlook needs 56.
 Seven days after issuing a forecast, use `gnomon review /path/to/project RECEIPT`
 to compare the archived candidates with the matching week's actual total.
 
+To assess repeated alerts, run `gnomon refresh /path/to/project --shadow` and
+`gnomon shadow /path/to/project`. [Compare interruptions privately](docs/local.md#shadow-mode)
+before changing any notification rules. All existing checks and exit codes still apply.
+
 [Operator guide](docs/local.md) · [Agent instructions](skills/use-gnomon/SKILL.md) · [License](LICENSE)
 
 ## Moving from the pilot
 
-This is 2.0 alpha 2. Disconnect older readers before upgrading. The new reader
+This is 2.0 alpha 3. Disconnect older readers before upgrading. The new reader
 requires a fresh publication. Fractional amounts and percentages travel as exact
 decimal strings. Review the [migration checklist](docs/local.md#upgrade-safely).
  Pilot `gnomon local …` commands still work. Rebuild

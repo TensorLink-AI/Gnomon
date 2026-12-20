@@ -198,3 +198,53 @@ project and publication directory to share a filesystem.
 For a directly supervised reader run `gnomon serve /absolute/project/public/latest.json`.
 The CLI also accepts the pilot's optional `local` prefix. Recreate old Docker
 settings using `gnomon config /absolute/project --docker`.
+
+## Shadow mode
+
+Run once after each daily close. Keep your normal alert handling in place.
+No messages are sent or suppressed. The refresh JSON, MCP responses, holds
+and exit codes stay the same. Exit 1 still means review and 2 still needs action.
+
+```bash
+gnomon refresh ~/shop --shadow
+gnomon shadow ~/shop
+gnomon shadow ~/shop --label RECEIPT revenue action
+```
+
+Use the receipt printed by the second command and a metric name. Choose
+`action`, `ongoing`, `recovered`, `irrelevant` or `missed`. Review quiet days too.
+For a lower interruption count to be useful, check every `action` or `missed`
+in the review-only group. Feedback never changes the policy automatically.
+
+- **Critical** always proposes interruption for a held metric, inactive segment,
+  undefined change baseline or breached weekly boundary. A failed publication
+  has no new trial. Follow the existing disconnect instructions immediately.
+- **Investigate** proposes one interruption per metric for a new change,
+  direction reversal, worsening by at least 10 percentage points since the
+  last proposed interruption for that driver, or a seven-day reminder.
+  Totals and segments have separate clocks. A gap resets them.
+- **Informational** keeps continuing signals, cleared changes and quiet days
+  in review. Cleared means the threshold no longer fires. Check the cause
+  before concluding that business performance recovered.
+
+Optionally create a separate private `shadow.toml` beside `business.toml`.
+For a revenue metric, the following example always surfaces declines that
+trigger the existing total warning. It also flags weekly totals outside
+illustrative business limits in the metric's units, even on a quiet day.
+Omit any setting that does not apply. A cost metric may need different limits.
+
+```toml
+[revenue]
+always_interrupt_declines = true
+min_total = 10000
+max_total = 50000
+```
+
+Keep the project private. Only mount `public/` for the reader. The local
+`.gnomon/shadow.sqlite3` journal retains proposals, driver fingerprints,
+percentages and operator labels. Treat these as sensitive. History counts
+metric-days, using only the last shadow refresh per UTC close. Revisions
+retain prior labels but require fresh review. Compare stable settings in
+a separate project per trial. A stale or unmatched receipt gives
+`no_current_comparison`. If shadow recording fails, check stderr and retain
+all alerts. The preview is never an authority to dismiss a signal.

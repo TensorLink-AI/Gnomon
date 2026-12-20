@@ -63,7 +63,7 @@ def replace_file(path, content, *, publish=False):
             os.unlink(temporary)
 
 
-def refresh(root):
+def refresh(root, *, shadow=False):
     # Serialize, including withdrawal. A waiting job reads the current config
     # only after its predecessor has finished publishing.
     if (root / ".refresh.lock").is_symlink():
@@ -77,10 +77,16 @@ def refresh(root):
             import msvcrt
 
             msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
-        return _refresh(root)
+        signals = {} if shadow else None
+        report = _refresh(root, signals)
+        if shadow and report["status"] == "published":
+            from .shadow import record
+
+            record(root, report, signals)
+        return report
 
 
-def _refresh(root):
+def _refresh(root, signals):
     folder = root / "public"
     folder.mkdir(mode=0o700, exist_ok=True)
     if folder.is_symlink():
@@ -99,7 +105,7 @@ def _refresh(root):
         return {"status": "withheld", "reason": "unsafe_publication_directory"}
     stamp = now()
     try:
-        metrics, units = evaluate(root, stamp)
+        metrics, units = evaluate(root, stamp, signals)
     except ValueError as exc:
         return {"status": "withheld", "reason": str(exc)}
     units_path = root / ".units.json"
@@ -199,7 +205,7 @@ def review(root, receipt):
         return {"status": "withheld", "reason": "invalid_receipt"}
 
 
-def evaluate(root, stamp):
+def evaluate(root, stamp, signals=None):
     try:
         config = tomllib.loads((root / "business.toml").read_text(encoding="utf-8"))
         units_path = root / ".units.json"
@@ -220,7 +226,8 @@ def evaluate(root, stamp):
         try:
             if key in units and units[key] != spec.get("unit"):
                 raise Hold("unit_mismatch")
-            metrics[key] = analyse(root, spec, end)
+            drivers = None if signals is None else signals.setdefault(key, {})
+            metrics[key] = analyse(root, spec, end, drivers)
             units[key] = spec["unit"]
         except Hold as exc:
             metrics[key] = {"status": "withheld", "reason": str(exc), "attention": True}

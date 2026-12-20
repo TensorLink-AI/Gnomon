@@ -133,7 +133,7 @@ def forecast(series):
     }
 
 
-def analyse(root, spec, end):
+def analyse(root, spec, end, signals=None):
     if set(spec) - {
         "control",
         "require_control",
@@ -215,6 +215,8 @@ def analyse(root, spec, end):
     warnings = []
     if pct is None or abs(Decimal(str(pct))) >= Decimal(str(threshold)):
         warnings.append("total_change")
+        if signals is not None:
+            signals[None] = pct
     details = {}
     for key, v in values.items():
         old, new = v[-14:-7], v[-7:]
@@ -231,6 +233,8 @@ def analyse(root, spec, end):
             )
         ):
             warnings.append("segment_change")
+            if signals is not None:
+                signals[key] = shift
         if spec["publish_segments"]:
             details[key] = {
                 "days_lower": sum(b < a for a, b in zip(old, new)),

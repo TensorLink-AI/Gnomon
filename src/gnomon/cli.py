@@ -30,6 +30,9 @@ def main(argv=None):
     config.add_argument(
         "--docker", action="store_true", help="Use local image with network disabled"
     )
+    preview = actions.add_parser("shadow", help="Review proposed interruptions locally")
+    preview.add_argument("path", type=Path, metavar="PROJECT")
+    preview.add_argument("--label", nargs=3, metavar=("RECEIPT", "METRIC", "OUTCOME"))
     for name, help_text in [
         ("demo", "Create a new synthetic retail project and refresh"),
         ("check", "Validate current extracts and contracts without publishing"),
@@ -38,7 +41,14 @@ def main(argv=None):
         ("show", "Inspect the current published summaries"),
         ("serve", "Read-only MCP over stdio from latest.json"),
     ]:
-        actions.add_parser(name, help=help_text).add_argument(
+        command = actions.add_parser(name, help=help_text)
+        if name == "refresh":
+            command.add_argument(
+                "--shadow",
+                action="store_true",
+                help="Record private notification comparison",
+            )
+        command.add_argument(
             "path", type=Path, metavar="REPORT" if name == "serve" else "PROJECT"
         )
 
@@ -57,6 +67,12 @@ def main(argv=None):
             return serve(session=Reader(root))
         from .publisher import demo, refresh
 
+        if args.mode == "shadow":
+            from .shadow import review_shadow
+
+            result = review_shadow(root, args.label)
+            print(json.dumps(result, indent=2))
+            return 0 if result["status"] == "current" else 2
         if args.mode == "check":
             from .publisher import preflight
 
@@ -74,7 +90,7 @@ def main(argv=None):
         report = (
             read(root / "public/latest.json")
             if args.mode in ("show", "brief")
-            else refresh(root)
+            else refresh(root, shadow=args.mode == "refresh" and args.shadow)
         )
     except FileExistsError:
         report = {"status": "withheld", "reason": "output_exists"}

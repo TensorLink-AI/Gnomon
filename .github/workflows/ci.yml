@@ -35,7 +35,7 @@ jobs:
               assert os.environ["GITHUB_REF_NAME"].removeprefix("v") == package.version
           files = {str(path) for path in package.files}
           assert {f for f in files if f.startswith("gnomon/") and f.endswith(".py")} == {
-              "gnomon/"+m+".py" for m in ("__init__", "__main__", "cli", "analysis", "publisher", "reader", "mcp_server")}
+              "gnomon/"+m+".py" for m in ("__init__", "__main__", "cli", "analysis", "publisher", "shadow", "reader", "mcp_server")}
           assert any(f.endswith("share/gnomon/skills/use-gnomon/SKILL.md") for f in files)
           PY
           gnomon-forecast demo "$RUNNER_TEMP/retail"

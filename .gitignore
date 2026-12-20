@@ -19,3 +19,4 @@ public/
 gnomon-output/
 inference_cache/
 results/*
+shadow.toml
