@@ -1,4 +1,4 @@
-"""The assistant has no query language, source handles or execution session."""
+"""The agent has no query language, source handles or execution session."""
 
 import hashlib
 import json
