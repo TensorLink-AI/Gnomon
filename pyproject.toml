@@ -5,95 +5,28 @@ build-backend = "hatchling.build"
 [project]
 name = "gnomon-forecast"
 dynamic = ["version"]
-description = "Inspect time series, forecast with your models, compare forecasts, and review observed outcomes."
-readme = "README.md"
+description = "Local business briefings, time-series backtests, hourly market forecasts and read-only MCP tools."
 requires-python = ">=3.11"
+readme = "README.md"
 license = {file = "LICENSE"}
-authors = [{name = "Cascade"}]
 dependencies = []
-keywords = ["time-series", "forecasting", "agents", "mcp", "backtesting", "model-comparison", "mcp-server", "temporal-reasoning"]
-classifiers = [
-  "Development Status :: 5 - Production/Stable",
-  "Intended Audience :: Developers",
-  "License :: OSI Approved :: Apache Software License",
-  "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.11",
-  "Programming Language :: Python :: 3.12",
-  "Programming Language :: Python :: 3.13",
-  "Topic :: Scientific/Engineering :: Information Analysis",
-]
-
-[project.optional-dependencies]
-replay = ["numpy>=1.26"]
-parquet = ["pyarrow>=15"]
-excel = ["openpyxl>=3.1"]
-dev = ["build>=1.2", "pytest>=8", "jsonschema>=4", "pyyaml>=6.0", "ruff>=0.12,<1"]
-
 
 [project.scripts]
 gnomon = "gnomon.cli:main"
 gnomon-forecast = "gnomon.cli:main"
 
-[project.urls]
-Homepage = "https://github.com/TensorLink-AI/Gnomon"
-Documentation = "https://github.com/TensorLink-AI/Gnomon/tree/main/docs"
-Repository = "https://github.com/TensorLink-AI/Gnomon"
-Issues = "https://github.com/TensorLink-AI/Gnomon/issues"
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.12,<1"]
+
+[tool.hatch.version]
+path = "src/gnomon/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/gnomon"]
 
-[tool.hatch.version]
-path = "src/gnomon/product_contract.py"
-
-[tool.hatch.build.hooks.custom]
-path = "build_hook.py"
-
 [tool.hatch.build.targets.wheel.shared-data]
-"skills/connect-ephemeris" = "share/gnomon/skills/connect-ephemeris"
 "skills/use-gnomon" = "share/gnomon/skills/use-gnomon"
-"skills/use-gnomon-ledger" = "share/gnomon/skills/use-gnomon-ledger"
-"skills/monitor-token-usage" = "share/gnomon/skills/monitor-token-usage"
-"skills/forecast-report" = "share/gnomon/skills/forecast-report"
-"skills/forecast-with-gnomon" = "share/gnomon/skills/forecast-with-gnomon"
-"skills/setup-gnomon-ephemeris" = "share/gnomon/skills/setup-gnomon-ephemeris"
-"skills/trade-with-gnomon" = "share/gnomon/skills/trade-with-gnomon"
-"skills/route-with-gnomon" = "share/gnomon/skills/route-with-gnomon"
-"integrations/hermes/gnomon-memory" = "share/gnomon/integrations/hermes/gnomon-memory"
+"docs/local.md" = "share/gnomon/local.md"
 
 [tool.hatch.build.targets.sdist]
-include = [
-  "/src/gnomon",
-  "/skills/use-gnomon",
-  "/skills/connect-ephemeris",
-  "/skills/use-gnomon-ledger",
-  "/skills/monitor-token-usage",
-  "/skills/forecast-report",
-  "/skills/forecast-with-gnomon",
-  "/skills/setup-gnomon-ephemeris",
-  "/skills/trade-with-gnomon",
-  "/skills/route-with-gnomon",
-  "/integrations/hermes/gnomon-memory",
-  "/README.md",
-  "/llms.txt",
-  "/server.json",
-  "/integrations/mcp",
-  "/scripts/prepare_discovery.py",
-  "/LICENSE",
-  "/CHANGELOG.md",
-  "/pyproject.toml",
-  "/build_hook.py",
-]
-
-[tool.pytest.ini_options]
-testpaths = ["tests", "benchmarks/tests"]
-pythonpath = ["src"]
-
-[tool.ruff]
-target-version = "py311"
-
-[tool.ruff.lint]
-# Keep this guard deliberately narrow: undefined names, unused imports/local
-# bindings, and duplicate literal dictionary keys are correctness or hygiene
-# defects rather than a repository-wide style policy.
-select = ["F401", "F601", "F821", "F841"]
+include = ["src/gnomon", "skills", "docs", "scripts/check_client.py", "Dockerfile", ".dockerignore", "tests", "README.md", "LICENSE", "pyproject.toml"]
