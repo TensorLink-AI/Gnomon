@@ -265,8 +265,8 @@ gnomon score next.json --series BTCUSD --unit USD --actuals observed.csv
 
 Here closes.csv has columns `time,close` with hourly values. The season is
 24 observations. The three default backtest folds each predict two points
-from strictly earlier history. Supply at least 30 rows for this example
-(folds × horizon plus the larger of seven or season). Change `--folds`
+from strictly earlier history. Supply at least 54 rows for this example
+(folds × horizon plus the larger of eight or twice the season). Change `--folds`
 or omit `--season` to skip the seasonal candidate. The alternatives are
 the last observed value and the trailing seven-observation median.
 The report compares mean absolute errors in the input unit per point.
@@ -297,3 +297,12 @@ No raw file tools are exposed over MCP.
 Adapted from Apache-2.0 TensorLink-AI/ep revision 5e8856d. The rolling
 comparison replaces ep's forecast check. Prediction and scoring use
 Gnomon's own receipts. Old ep prediction files remain readable with ep.
+
+Alpha 5 restores ep's minimum backtest history for new forecasts. Previously
+issued alpha 4 batches can still be scored. Timestamps accept UTC dates or
+offset times with minute or second precision and up to six fractional second
+digits. Numeric observations may have up to ten decimal places. MAE pools
+absolute errors before rounding. The score includes an `actuals_hash` to
+distinguish revisions of the observed values. This and the forecast receipt
+are local consistency checks. Neither establishes when the inputs were available.
+Keep stdout private as well as the saved file.

@@ -108,3 +108,89 @@ def test_reject_misaligned_exports(batch, tmp_path, field):
         + "\n"
     )
     assert main([*batch[0], "--external", str(path)]) == 2
+
+
+@pytest.mark.parametrize(
+    "first",
+    ["2026-01-15T00:00:00.0000009Z", "2026-01-15T02:00+01:60", "2026-01-15X00:00Z"],
+)
+def test_strict_target_times(batch, tmp_path, first):
+    forecast, score = batch
+    assert main(forecast) == 0
+    (tmp_path / "actual.csv").write_text(f"time,value\n{first},1\n2026-01-16,0\n")
+    assert main(score) == 2
+
+
+def test_precision_and_revisions(batch, tmp_path, capsys):
+    from decimal import Decimal
+
+    forecast, score = batch
+    assert main(forecast) == 0
+    capsys.readouterr()
+    path = tmp_path / "actual.csv"
+    path.write_text("time,value\n2026-01-15T10:00+10:00,0.0000000001\n2026-01-16,0\n")
+    assert main(score) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert Decimal(result["mae"]["last_value"]) == Decimal("5e-11")
+    path.write_text("time,value\n2026-01-15,0\n2026-01-16,0\n")
+    assert main(score) == 0
+    assert json.loads(capsys.readouterr().out)["actuals_hash"] != result["actuals_hash"]
+
+
+def test_minimum_history_and_private_tree(batch, tmp_path):
+    forecast, _ = batch
+    assert main([*forecast, "--season", "5"]) == 2
+    folder = tmp_path / "public" / "internal"
+    folder.mkdir(parents=True)
+    assert main([*forecast, "--out", str(folder / "data.json")]) == 2
+    assert not list(folder.iterdir())
+    assert main([*forecast, "--season", "4"]) == 0
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"predictions": {}},
+        {"dates": ["2026-01-15T00:00:00+00:00", "2026-01-15T00:00:00+00:00"]},
+        {"origin": "2026-01-17"},
+        {
+            "predictions": {
+                "last_value": "00",
+                "trailing_median": [1, 1],
+                "seasonal_naive": [1, 0],
+            }
+        },
+    ],
+)
+def test_invalid_structure_with_matching_checksum(batch, tmp_path, bad):
+    from gnomon.reader import fingerprint
+
+    forecast, score = batch
+    assert main(forecast) == 0
+    path = tmp_path / "forecast.json"
+    obj = json.loads(path.read_text())
+    obj.pop("receipt")
+    obj.update(bad)
+    obj["receipt"] = fingerprint(obj)
+    path.write_text(json.dumps(obj))
+    assert main(score) == 2
+
+
+def test_duplicate_input_keys(batch, tmp_path):
+    forecast, score = batch
+    assert main(forecast) == 0
+    path = tmp_path / "forecast.json"
+    path.write_text('{"series":"other",' + path.read_text()[1:])
+    assert main(score) == 2
+
+
+def test_future_change_cannot_influence_earlier_folds(batch, tmp_path, capsys):
+    forecast, _ = batch
+    assert main(forecast) == 0
+    first = json.loads(capsys.readouterr().out)
+    history = tmp_path / "history.csv"
+    history.write_text(history.read_text().replace("01-14,0", "01-14,1000"))
+    assert main([*forecast, "--out", str(tmp_path / "second.json")]) == 0
+    second = json.loads(capsys.readouterr().out)
+    assert first["backtest"][:-1] == second["backtest"][:-1]
+    assert first["backtest"][-1] != second["backtest"][-1]

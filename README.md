@@ -71,7 +71,7 @@ before changing any notification rules. All existing checks and exit codes still
 
 ## Moving from the pilot
 
-This is 2.0 alpha 4. Disconnect older readers before upgrading. The new reader
+This is 2.0 alpha 5. Disconnect older readers before upgrading. The new reader
 requires a fresh publication. Fractional amounts and percentages travel as exact
 decimal strings. Review the [migration checklist](docs/local.md#upgrade-safely).
  Pilot `gnomon local …` commands still work. Rebuild
