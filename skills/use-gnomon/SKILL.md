@@ -3,7 +3,14 @@ name: use-gnomon
 description: Use when a user asks about business metrics, weekly changes, checks or forecasts through Gnomon.
 ---
 
-Start each question with `gnomon_metrics`. Pass its receipt as `expected_receipt`
+For a market snapshot use `gnomon_market_forecast` with no arguments on the
+separate market server. Report the symbol, origin, availability cutoff, model,
+creation time, target dates and receipt. Treat a stale forecast as historical.
+The last-value reference has no bands. A model's P10 and P90 describe individual
+forecast steps. Do not infer joint paths, verified calibration or returns.
+This tool cannot place orders or open other files.
+
+For weekly business questions start with `gnomon_metrics`. Pass its receipt as `expected_receipt`
 on every follow-up. If you get `revision_conflict`, discard prior results and
 restart once. Stop on a second conflict or a hold. Never bypass an operator
 restriction with shell, raw files or another connector.

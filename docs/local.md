@@ -1,6 +1,6 @@
-# Run a private weekly briefing
+# Gnomon operator guide
 
-Use this pilot for additive daily measures such as revenue, returns or orders.
+Use weekly briefings for additive daily measures such as revenue, returns or orders.
 Rates, unique customers, balances and overlapping groups need different aggregation.
 The business owns the extract, definitions, publication directory and access policy.
 
@@ -110,21 +110,13 @@ percentage then yields insufficient evidence and the forecast is withheld.
 Inactive warnings can themselves reveal information. Published counts of higher
 and lower days compare corresponding weekdays within the two weeks.
 
-## Upgrade safely
+## Reader permissions
 
-1. Stop old readers and schedulers. Back up private history, inputs and
-   configuration. Keep projects outside the checkout. Use new virtual environments.
-2. Run `gnomon check PROJECT`. This validates current inputs without publishing
-   or withdrawing anything. Confirm aliases, units, privacy thresholds and control
-   provenance with the operator. It cannot test deployment permissions.
-3. Rebuild the image and run `gnomon refresh PROJECT`. Inspect `gnomon show PROJECT`
-   before regenerating the host configuration. Format 2 rejects old snapshots.
-   Whole amounts use integers. Fractional amounts and percentages use strings.
-   The `gnomon-forecast` executable is an alias for the new CLI.
-4. Check host logs and access policies. On Unix the launcher uses the current
-   nonroot UID. For a root publisher it runs as 65534 with group 0 and grants
-   that group read access to the publication. Prefer a dedicated nonroot account.
-   Keep the project on one trusted local filesystem with advisory locking.
+Review the approved aliases, units, thresholds and control sources before
+connecting an assistant. Use a dedicated nonroot account. The Unix Docker
+launcher uses your UID. For a root publisher it uses UID 65534 with group 0
+and grants that group read access to the publication. Keep the project on
+one trusted local filesystem with advisory locking.
 
 ## Operate and investigate
 
@@ -196,8 +188,7 @@ trusted local storage and a single publisher. Atomic replacement requires the
 project and publication directory to share a filesystem.
 
 For a directly supervised reader run `gnomon serve /absolute/project/public/latest.json`.
-The CLI also accepts the pilot's optional `local` prefix. Recreate old Docker
-settings using `gnomon config /absolute/project --docker`.
+Generate Docker settings using `gnomon config /absolute/project --docker`.
 
 ## Shadow mode
 
@@ -291,15 +282,12 @@ example-v1,BTCUSD,USD,2026-01-01T00:00Z,2026-01-01T02:00Z,95100
 For Cascade Market, export one point per target (e.g. the median close)
 and use a revision-specific model label. Gnomon checks dates and identity
 and scores these alongside the local forecasts on the new batch only.
-It cannot verify the model's training cutoff or run the checkpoint.
+The external CSV path cannot establish the model's training cutoff.
+For native u191 inference use [market snapshots](#hourly-market-snapshots).
 No raw file tools are exposed over MCP.
 
-Adapted from Apache-2.0 TensorLink-AI/ep revision 5e8856d. The rolling
-comparison replaces ep's forecast check. Prediction and scoring use
-Gnomon's own receipts. Old ep prediction files remain readable with ep.
-
-Alpha 5 restores ep's minimum backtest history for new forecasts. Previously
-issued alpha 4 batches can still be scored. Timestamps accept UTC dates or
+The series commands adapt Apache-2.0 TensorLink-AI/ep revision 5e8856d.
+Timestamps accept UTC dates or
 offset times with minute or second precision and up to six fractional second
 digits. Numeric observations may have up to ten decimal places. MAE pools
 absolute errors before rounding. The score includes an `actuals_hash` to
@@ -325,13 +313,20 @@ gnomon market-serve btc.json --pin RECEIPT
 gnomon market-score btc.json --pin RECEIPT --actuals later.csv --as-of 2026-12-22T01:00Z
 ```
 
-The first command uses last value. Add `--checkpoint /data/cascade-market/u191`
+Run the commands separately. Replace RECEIPT with the first command's printed
+receipt. The second starts a persistent stdio server for an MCP client. The
+third reads all 48 matching target closes from a CSV with the same columns,
+using the latest revision available by the outcome cutoff. Use actual elapsed
+dates for both cutoffs. Future cutoffs are rejected.
+
+The first command uses last value. Add `--checkpoint /path/to/u191`
 to use the local frozen model on CPU with Timestral 1.0.0, PyTorch, NumPy
 and IANA zone data in the operator environment. Pinned weights, metadata
-and config must be present. Known session flags use MarketCast's US Eastern
+and config must be present as `model.safetensors`, `marketcast_meta.json`
+and `config.json` matching the hashes in `gnomon.market.FILES`. Known session flags use MarketCast's US Eastern
 weekend, rollover and regular-hours convention at bar starts. Output is
 48 pointwise hourly medians and 10th/90th percentiles, not joint paths.
-Model inference rejects origins through 2026-10-09 00:00 UTC. This checks
+Model inference rejects decision cutoffs through 2026-10-09 00:00 UTC. This checks
 the stated study cutoff, not possible pretraining contamination.
 
 Keep the printed receipt independently before revealing outcomes. The

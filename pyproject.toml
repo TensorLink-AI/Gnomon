@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "gnomon-forecast"
 dynamic = ["version"]
-description = "Local business metrics, weekly forecasts and a read-only MCP server."
+description = "Local business briefings, time-series backtests, hourly market forecasts and read-only MCP tools."
 requires-python = ">=3.11"
 readme = "README.md"
 license = {file = "LICENSE"}

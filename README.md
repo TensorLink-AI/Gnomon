@@ -1,6 +1,18 @@
 # Gnomon
 
-**Give your AI assistant a weekly business briefing. Keep the records on your infrastructure.**
+**Check business metrics, backtest forecasts and share selected results with an AI assistant.**
+
+Gnomon 2.0.0a6 runs locally with Python 3.11–3.13. The core uses only the
+standard library. No account or external inference is required.
+
+| Goal | Commands | Guide |
+| --- | --- | --- |
+| Explain changes in weekly totals | `check`, `refresh`, `brief`, `review` | [Business data](docs/local.md#connect-your-own-data) |
+| Measure repeated alerts without suppressing them | `refresh --shadow`, `shadow` | [Shadow mode](docs/local.md#shadow-mode) |
+| Compare point forecasts on a regular CSV series | `forecast`, `score` | [Series forecasts](docs/local.md#series-forecasts) |
+| Forecast from timestamped hourly observations | `market`, `market-score`, `market-serve` | [Market snapshots](docs/local.md#hourly-market-snapshots) |
+
+## Example briefing
 
 > “Revenue fell 12%. Which stores account for it, and can we trust the figure?”
 
@@ -20,7 +32,7 @@ gnomon brief ~/gnomon-shop
 gnomon show ~/gnomon-shop
 ```
 
-No runtime dependencies, account or hosted model required. The demo creates a
+The demo creates a
 new directory and refuses to overwrite an existing one.
 
 ## Connect an assistant
@@ -51,7 +63,16 @@ It includes rolling backtests. Save the forecasts and use `gnomon score`
 when actuals arrive. [CSV example and external model format](docs/local.md#series-forecasts).
 No ep installation, credentials or model downloads required.
 
-[Hourly market forecasts and isolated MCP](docs/local.md#hourly-market-snapshots)
+## Forecast hourly markets
+
+`gnomon market` selects the latest available revision of each closed bar at a
+specified cutoff. It produces a forecast for the next 48 hourly bars using last value or an
+optional, separately supplied Cascade Market u191 checkpoint. No weights are
+included. [Prepare the CSV and score a forecast](docs/local.md#hourly-market-snapshots).
+
+The separate `gnomon market-serve` stdio server exposes one receipt-pinned
+forecast through `gnomon_market_forecast`. The assistant sees the full
+snapshot. Neither server can execute orders.
 
 ## Operate
 
@@ -71,17 +92,7 @@ before changing any notification rules. All existing checks and exit codes still
 
 [Operator guide](docs/local.md) · [Agent instructions](skills/use-gnomon/SKILL.md) · [License](LICENSE)
 
-## Moving from the pilot
-
-This is 2.0 alpha 6. Disconnect older readers before upgrading. The new reader
-requires a fresh publication. Fractional amounts and percentages travel as exact
-decimal strings. Review the [migration checklist](docs/local.md#upgrade-safely).
- Pilot `gnomon local …` commands still work. Rebuild
-the reader image and regenerate your MCP configuration. Install separately
-from version 1 if you need its general forecasting API, hosted services,
-remote connectors, ledger or research tools. The full pilot is preserved
-at Git revision `cd28e39d`. The 2.0 reader has no provider or arbitrary
-file tools. No live model comparison or production deployment is implied.
+## Development
 
 For development install `python -m pip install -e '.[dev]'` and run
 `pytest -q`. After building the image run `GNOMON_DOCKER=1 pytest -q`.
