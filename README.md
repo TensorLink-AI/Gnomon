@@ -46,18 +46,24 @@ the approved summaries.** Review them first and restrict other agent tools.
 
 ## Operate
 
-Set up [your own daily CSV or SQLite extract](docs/local.md). Schedule
+Set up [your own daily CSV or SQLite extract](docs/local.md). Run
+`gnomon check /path/to/project` to validate inputs privately. Schedule
 `gnomon refresh /path/to/project` after close. It compares two seven-day
 windows, checks independent daily totals when provided, and scores two local
 forecast baselines on four historical weeks. Invalid inputs withhold the
 affected metric. Receipts link answers to local snapshots. Reports expire
-at UTC midnight.
+at UTC midnight. A comparison needs 14 complete days. An outlook needs 56.
+Seven days after issuing a forecast, use `gnomon review /path/to/project RECEIPT`
+to compare the archived candidates with the matching week's actual total.
 
 [Operator guide](docs/local.md) · [Agent instructions](skills/use-gnomon/SKILL.md) · [License](LICENSE)
 
 ## Moving from the pilot
 
-This is the 2.0 alpha. Pilot `gnomon local …` commands still work. Rebuild
+This is 2.0 alpha 2. Disconnect older readers before upgrading. The new reader
+requires a fresh publication. Fractional amounts and percentages travel as exact
+decimal strings. Review the [migration checklist](docs/local.md#upgrade-safely).
+ Pilot `gnomon local …` commands still work. Rebuild
 the reader image and regenerate your MCP configuration. Install separately
 from version 1 if you need its general forecasting API, hosted services,
 remote connectors, ledger or research tools. The full pilot is preserved

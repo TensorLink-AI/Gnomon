@@ -20,3 +20,27 @@ jobs:
         run: |
           docker build -t gnomon-reader:2 .
           GNOMON_DOCKER=1 pytest -q tests/test_boundary.py
+      - name: Check the installable distribution
+        run: |
+          python -m pip install build
+          python -m build
+          python -m venv "$RUNNER_TEMP/clean"
+          source "$RUNNER_TEMP/clean/bin/activate"
+          python -m pip install --no-index dist/*.whl
+          python - <<'PY'
+          import gnomon, importlib.metadata as md, os
+          package = md.distribution("gnomon-forecast")
+          assert package.version == gnomon.__version__
+          if os.environ.get("GITHUB_REF_TYPE") == "tag":
+              assert os.environ["GITHUB_REF_NAME"].removeprefix("v") == package.version
+          files = {str(path) for path in package.files}
+          assert {f for f in files if f.startswith("gnomon/") and f.endswith(".py")} == {
+              "gnomon/"+m+".py" for m in ("__init__", "__main__", "cli", "analysis", "publisher", "reader", "mcp_server")}
+          assert any(f.endswith("share/gnomon/skills/use-gnomon/SKILL.md") for f in files)
+          PY
+          gnomon-forecast demo "$RUNNER_TEMP/retail"
+          gnomon check "$RUNNER_TEMP/retail"
+          gnomon brief "$RUNNER_TEMP/retail"
+          python -m pip install 'mcp==1.30.0'
+          python scripts/check_client.py
+          if [ "${{ matrix.python }}" = 3.12 ]; then python scripts/check_client.py --docker; fi

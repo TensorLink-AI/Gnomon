@@ -3,6 +3,7 @@
 import json
 import math
 import sys
+from decimal import Decimal
 from pathlib import Path
 from typing import TextIO
 
@@ -99,6 +100,9 @@ def serve(
                 ),
             )
             json.dumps(message, ensure_ascii=False, allow_nan=False).encode("utf-8")
+            # Preserve the literal decimal claim, including at tolerance boundaries.
+            if isinstance(message, dict) and message.get("method") == "tools/call":
+                message["params"] = json.loads(line, parse_float=Decimal).get("params")
         except (ValueError, UnicodeError, RecursionError):
             _write(
                 stdout,

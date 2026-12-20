@@ -13,6 +13,7 @@ dependencies = []
 
 [project.scripts]
 gnomon = "gnomon.cli:main"
+gnomon-forecast = "gnomon.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.12,<1"]
@@ -28,4 +29,4 @@ packages = ["src/gnomon"]
 "docs/local.md" = "share/gnomon/local.md"
 
 [tool.hatch.build.targets.sdist]
-include = ["src/gnomon", "skills", "docs", "Dockerfile", ".dockerignore", "tests", "README.md", "LICENSE", "pyproject.toml"]
+include = ["src/gnomon", "skills", "docs", "scripts/check_client.py", "Dockerfile", ".dockerignore", "tests", "README.md", "LICENSE", "pyproject.toml"]

@@ -12,3 +12,10 @@ data/
 business.toml
 history/
 public/
+.refresh.lock
+.units.json
+/.gnomon/
+/shared-state/
+gnomon-output/
+inference_cache/
+results/*

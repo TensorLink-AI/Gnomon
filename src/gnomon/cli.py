@@ -4,10 +4,11 @@ import argparse
 import json
 import os
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 from . import __version__
-from .reader import Reader, publication_only, read
+from .reader import Reader, assurance, publication_only, read
 
 
 def main(argv=None):
@@ -17,6 +18,11 @@ def main(argv=None):
     )
     parser.add_argument("--version", action="version", version=__version__)
     actions = parser.add_subparsers(required=True, dest="mode")
+    score = actions.add_parser(
+        "review", help="Compare an archived forecast with the current matching week"
+    )
+    score.add_argument("path", type=Path, metavar="PROJECT")
+    score.add_argument("receipt")
     config = actions.add_parser(
         "config", help="Print MCP host settings for this publication"
     )
@@ -26,6 +32,7 @@ def main(argv=None):
     )
     for name, help_text in [
         ("demo", "Create a new synthetic retail project and refresh"),
+        ("check", "Validate current extracts and contracts without publishing"),
         ("refresh", "Rebuild approved summaries from business.toml"),
         ("brief", "Read the local weekly briefing"),
         ("show", "Inspect the current published summaries"),
@@ -50,6 +57,18 @@ def main(argv=None):
             return serve(session=Reader(root))
         from .publisher import demo, refresh
 
+        if args.mode == "check":
+            from .publisher import preflight
+
+            result = preflight(root)
+            print(json.dumps(result, indent=2))
+            return 0 if result["status"] == "checked" else 2
+        if args.mode == "review":
+            from .publisher import review
+
+            result = review(root, args.receipt)
+            print(json.dumps(result, indent=2))
+            return 0 if result["status"] == "scored" else 2
         if args.mode == "demo":
             demo(root)
         report = (
@@ -61,6 +80,11 @@ def main(argv=None):
         report = {"status": "withheld", "reason": "output_exists"}
     except OSError:
         report = {"status": "withheld", "reason": "check_local_permissions"}
+    if args.mode == "refresh" and report["status"] != "published":
+        print(
+            "Disconnect the reader until a successful refresh. Prior results may still be accessible.",
+            file=sys.stderr,
+        )
     if args.mode == "brief" and report["status"] == "published":
         print_brief(report)
     else:
@@ -99,7 +123,7 @@ def print_config(root, docker):
                 "--cap-drop=ALL",
                 "--security-opt=no-new-privileges",
                 "--user",
-                f"{os.getuid()}:{os.getgid()}",
+                f"{os.getuid() or 65534}:{os.getgid() if os.getuid() else 0}",
                 "--mount",
                 f"type=bind,src={folder},dst=/reports,readonly",
                 "gnomon-reader:2",
@@ -128,23 +152,51 @@ def print_brief(report):
             continue
         c = data["comparison"]
         pct = c["change_pct"]
-        change = f"{pct:+.2f}%" if pct is not None else "percentage undefined"
+        if pct is None:
+            change = "percentage undefined"
+        elif Decimal(pct) == 0 and Decimal(c["delta"]) != 0:
+            change = (
+                "up less than 0.0001%"
+                if Decimal(c["delta"]) > 0
+                else "down less than 0.0001%"
+            )
+        else:
+            digits = 2 if round(Decimal(pct), 2) == Decimal(pct) else 4
+            change = f"{Decimal(pct):+.{digits}f}%"
         print(
             f"\n{name}   {data['current_start']} – {data['through']}   {'REVIEW' if data['attention'] else 'OK'}"
         )
         print(
-            f"  {data['unit']} {c['current']:,}   ({change} vs {c['previous']:,} in the previous seven days)"
+            f"  {data['unit']} {Decimal(c['current']):,}   ({change} vs {Decimal(c['previous']):,} in the previous seven days)"
         )
         for key, delta in sorted(
-            data["contributions"].items(), key=lambda pair: -abs(pair[1])
+            data["contributions"].items(), key=lambda pair: -abs(Decimal(pair[1]))
         ):
-            print(f"  {key}   {delta:+,}")
+            days = data["segment_days"][key]
+            print(
+                f"  {key}   {Decimal(delta):+,}   lower on {days['days_lower']} days, higher on {days['days_higher']} days"
+            )
+        if data["warnings"]:
+            labels = {
+                "inactive_segment": "check zero activity against source records",
+                "segment_change": "segment threshold reached",
+                "total_change": "review the overall change or comparison base",
+            }
+            for warning in data["warnings"]:
+                print("  •", labels[warning])
         f = data["forecast"]
-        print(f"  Next seven days   {f['next_7_days_total']:,}   via {f['model']}")
-        print(
-            f"  Four historical weeks   mean absolute error {f['weekly_total_mae'][f['model']]:,}"
-        )
-        print(
-            f"  Daily control totals {data['daily_control']}. Changes alone cannot establish cause."
-        )
+        if f:
+            print(
+                f"  Next seven days   {Decimal(f['next_7_days_total']):,}   via {f['model']}"
+            )
+            print(
+                f"  Four selection weeks   mean absolute error {Decimal(f['weekly_total_mae'][f['model']]):,}"
+            )
+            if f["sparse_history"]:
+                print("  Sparse history. Use caution.")
+        else:
+            print(
+                "  Outlook withheld. Confirm inactive segments or provide 56 complete days."
+            )
+        print(" ", assurance(data))
     print("\nReceipt", report["receipt"])

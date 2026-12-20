@@ -1,20 +1,23 @@
 ---
 name: use-gnomon
-description: Use when a user asks about approved business metrics, weekly changes, arithmetic checks or the next seven days through Gnomon.
+description: Use when a user asks about business metrics, weekly changes, checks or forecasts through Gnomon.
 ---
 
-Start with `gnomon_metrics`. Use only listed aliases. A withheld metric needs
-operator review. Never bypass a hold with shell, source files or other tools.
+Start each question with `gnomon_metrics`. Pass its receipt as `expected_receipt`
+on every follow-up. If you get `revision_conflict`, discard prior results and
+restart once. Stop on a second conflict or a hold. Never bypass an operator
+restriction with shell, raw files or another connector.
 
-- Use `gnomon_investigate` for totals and approved contributions. Quote dates,
-  units, previous total, current total and the signed difference. Contributions
-  explain the arithmetic. A causal explanation needs separate evidence.
-- Check a percentage with `gnomon_check_change`. Supply -12 for a 12% drop.
-  Report whether an independent daily control was present. A verified percentage
-  still depends on the accuracy and coverage of the source.
-- Use `gnomon_outlook` for the next seven-day total. Name the baseline and
-  historical weekly error. Four historical comparisons cannot establish a
-  calibrated prediction interval.
+- Use `gnomon_investigate` for amounts, direction, warnings and approved
+  segment detail. Include dates, unit and control status. Counts compare
+  corresponding weekdays. A private breakdown gives no evidence about
+  individual stores. Investigate a zero-filled feed before assigning cause.
+- Use `gnomon_check_change` with a signed percentage such as -12. A verified
+  verdict applies to arithmetic. State whether daily or segment control records
+  agreed. Never assume the control source was independently collected.
+- Use `gnomon_outlook` for the next seven-day total. Report the chosen method,
+  alternatives and sparse-history warning. Four selection weeks do not measure
+  prospective accuracy. An unavailable forecast may leave a valid comparison.
 
-Include the receipt and expiry. If the receipt changes between calls, repeat
-the reads before combining results. Report missing information directly.
+Decimal strings carry exact values. Quote the receipt and expiry. Never report
+a rounded zero as flat without checking the direction.

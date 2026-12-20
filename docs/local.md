@@ -49,7 +49,13 @@ unit = "AUD"
 segments = ["North", "South"]
 publish_segments = false
 alert_pct = 10
+# segment_alert_pct = 15
 # control = "finance.sqlite"
+# require_control = true
+# segment_control = "store-close.csv"
+# require_unit = true
+# min_active_days = 2
+# min_contributors = 5
 ```
 
 Use short aliases starting with a letter and containing only ASCII letters, digits,
@@ -57,7 +63,7 @@ underscores or hyphens. Use 1–100 disjoint segments. Pick a positive alert thr
 in percent. Keep source files outside the reserved `public/` and `history/` folders.
 Use trusted, operator-owned paths, directories and databases.
 
-Supply exactly one row per segment per UTC day for the last 56 completed days.
+Supply one row per segment per UTC day. Comparisons require the last 14 completed days. Forecasts require 56.
 Older dates are ignored. Exclude today's partial records. Include an explicit zero
 when the business confirms zero activity. Example rows follow.
 
@@ -67,9 +73,11 @@ day,segment,amount
 2026-01-01,South,980
 ```
 
-Use ISO dates and finite plain numbers with up to four fractional digits and
-absolute values up to one trillion. For a `.sqlite` file the fixed read-only query
-is `SELECT day, segment, amount FROM daily`. Define the table or view yourself.
+Use ISO dates and finite decimal amounts with at most four fractional places
+and absolute values up to one trillion. Whitespace, .50 and 1e3 are accepted.
+The operator reads the daily table or view of a .sqlite database in read-only
+mode using the same columns as CSV. Use a trusted export with days already
+aligned to UTC. A local trading day may span two UTC dates.
 Use decimal text or scaled integers for exact monetary amounts. No SQL comes from
 the agent. Prepare complete snapshots before refresh.
 
@@ -78,9 +86,49 @@ and one segment named `total`. Each day's sum must match exactly. Use an indepen
 source such as accounting close records. Matching cannot detect a shared upstream
 omission. Without this file Gnomon checks coverage and arithmetic only.
 
+Set `require_control=true` to block a missing daily control. Use
+`segment_control` with the same segment aliases as the source to catch offsetting
+allocation errors. It must cover the same dates. Distinct files can still share
+upstream mistakes. Use both controls if both assurances are required.
+
+The optional `unit` column must match the configured unit. Use `require_unit=true`
+to require it on all sources and controls. The publisher remembers units in
+`.units.json`. Use a new metric alias for a new unit or definition. The first
+publication without source labels relies on the operator's declaration.
+
+Set `min_contributors` to require an upstream integer `contributors` count per
+segment-day on the primary source. A missing or low count withholds the entire
+metric. Set `min_active_days` to require that many nonzero days per segment in
+each comparison week. Neither rule guarantees anonymity or detects every omission.
+Review overlapping releases and small groups before enabling the assistant.
+
+Published segments inherit the aggregate alert threshold. Use
+`segment_alert_pct` for an independent threshold, including anonymous warnings
+when `publish_segments=false`. A fully inactive segment raises a warning even
+when no threshold was configured. Without segment reconciliation, a matching
+percentage then yields insufficient evidence and the forecast is withheld.
+Inactive warnings can themselves reveal information. Published counts of higher
+and lower days compare corresponding weekdays within the two weeks.
+
+## Upgrade safely
+
+1. Stop old readers and schedulers. Back up private history, inputs and
+   configuration. Keep projects outside the checkout. Use new virtual environments.
+2. Run `gnomon check PROJECT`. This validates current inputs without publishing
+   or withdrawing anything. Confirm aliases, units, privacy thresholds and control
+   provenance with the operator. It cannot test deployment permissions.
+3. Rebuild the image and run `gnomon refresh PROJECT`. Inspect `gnomon show PROJECT`
+   before regenerating the host configuration. Format 2 rejects old snapshots.
+   Whole amounts use integers. Fractional amounts and percentages use strings.
+   The `gnomon-forecast` executable is an alias for the new CLI.
+4. Check host logs and access policies. On Unix the launcher uses the current
+   nonroot UID. For a root publisher it runs as 65534 with group 0 and grants
+   that group read access to the publication. Prefer a dedicated nonroot account.
+   Keep the project on one trusted local filesystem with advisory locking.
+
 ## Operate and investigate
 
-Run one publisher at a time with `gnomon refresh /absolute/project` after
+The publisher serializes refreshes with a project lock. Run `gnomon refresh /absolute/project` after
 each UTC close. Pipe output to a protected local log or discard it. Monitor the
 exit code in your scheduler. Use `gnomon brief /absolute/project` for people
 and `gnomon show /absolute/project` for the current JSON report.
@@ -91,7 +139,10 @@ and `gnomon show /absolute/project` for the current JSON report.
 | 1 | Review a large change or a nonpositive comparison base |
 | 2 | Investigate a withheld metric, invalid configuration or publication error |
 
-A refresh withdraws the prior snapshot before reading configuration. The brief
+A refresh replaces the old publication with a hold before evaluating history
+and configuration. A failed withdrawal, inaccessible filesystem or replaced
+mount requires disconnecting the reader. Never swap a mounted directory.
+A refresh spanning UTC midnight needs a retry. The brief
 expires at the next UTC midnight even if the job stops running. If the writer
 cannot replace the old file, stop the reader immediately until permissions are
 fixed. On a hold, reconcile source coverage, correct the extract, then refresh.
@@ -106,14 +157,29 @@ Apply retention limits and keep original input vintages privately for replay.
 
 The signed change uses the preceding seven days as denominator. It is undefined
 for a nonpositive base. Thresholds apply to absolute percentage changes rounded
-to four decimals. Checks use a tolerance of 0.01 percentage point. Contributions
+to four decimals using decimal half-even. The verifier recomputes the change
+from the original totals. It requires matching direction and a tolerance of
+0.01 percentage point against the unrounded value. A verified verdict only
+concerns the calculation. Contributions
 are changes in the metric's units. They describe an accounting identity.
 
 For the next seven-day total Gnomon compares repeating the prior week with the
 expanding daily mean. Four successive weeks are predicted using preceding days
 only. Lowest mean absolute weekly error wins, with ties going to weekly repeat.
 These selection errors use the latest snapshot. Revised data can distort them.
-No independent forecast test or calibrated interval is implied.
+No independent forecast test or calibrated interval is implied. Fewer than
+four nonzero historical weekly totals trigger a sparse-history warning.
+
+Keep the issued receipt. Exactly seven closes later, after the refresh, run
+`gnomon review PROJECT RECEIPT` locally. It compares both archived candidates
+against that week's observed total, reports absolute errors and both receipts,
+and skips unavailable or mismatched aliases and units. Confirm the same business
+definition and segment coverage. Forecasts are published during the first target
+day. Revisions can change the comparison. The reader cannot access the archive.
+
+Start with `gnomon_metrics` and pin `expected_receipt` on every follow-up.
+Restart the whole question on `revision_conflict`. Unpinned checks and outlooks
+also guard against a stale preceding investigation until rediscovery.
 
 All summary fields, dates, aliases, breakdowns when enabled, receipt and diagnostics
 can reach the assistant provider. Aggregates can reveal sensitive facts through small
