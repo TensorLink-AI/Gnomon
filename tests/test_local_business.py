@@ -6,10 +6,10 @@ from datetime import timedelta
 
 import pytest
 
+from gnomon import reader
 from gnomon.cli import main
-from gnomon.local import reader
-from gnomon.local.operator import demo, refresh
-from gnomon.local.reader import Reader
+from gnomon.publisher import demo, refresh
+from gnomon.reader import Reader
 
 
 @pytest.fixture
@@ -23,10 +23,13 @@ def test_operator_and_refresh(project, capsys):
     assert main(["local", "refresh", str(project)]) == 1
     report = json.loads(capsys.readouterr().out)
     data = report["metrics"]["revenue"]
-    assert data["comparison"] == dict(
-        current=12320, previous=14000, delta=-1680, change_pct=-12
-    )
-    assert data["contributions"] == dict(North=-2100, South=420)
+    assert data["comparison"] == {
+        "current": 12320,
+        "previous": 14000,
+        "delta": -1680,
+        "change_pct": -12,
+    }
+    assert data["contributions"] == {"North": -2100, "South": 420}
     assert data["forecast"]["weekly_total_mae"] == {
         "weekly_repeat": 420,
         "expanding_mean": 420,
@@ -82,7 +85,7 @@ def test_deny(project, variant, reason):
     path.write_text("\n".join(lines))
     refresh(project)
     result = Reader(project / "public/latest.json").call(
-        "gnomon_investigate", dict(metric="revenue")
+        "gnomon_investigate", {"metric": "revenue"}
     )
     assert result["status"] == "withheld" and result["reason"] == reason
     assert set(result) == {
@@ -129,7 +132,7 @@ def test_check(project):
     session = Reader(project / "public/latest.json")
     for pct, verdict in [(-12, "verified"), (12, "incorrect")]:
         assert (
-            session.call("gnomon_check_change", dict(metric="revenue", percent=pct))[
+            session.call("gnomon_check_change", {"metric": "revenue", "percent": pct})[
                 "verdict"
             ]
             == verdict
@@ -143,7 +146,7 @@ def test_check(project):
     path.write_text("\n".join(lines))
     refresh(project)
     assert (
-        session.call("gnomon_check_change", dict(metric="revenue", percent=0))[
+        session.call("gnomon_check_change", {"metric": "revenue", "percent": 0})[
             "verdict"
         ]
         == "insufficient_evidence"
@@ -154,16 +157,16 @@ def exercise(settings):
     requests = [("initialize", {}), ("tools/list", {})]
     for name, args in [
         ("metrics", {}),
-        ("investigate", dict(metric="revenue")),
-        ("outlook", dict(metric="revenue")),
-        ("check_change", dict(metric="revenue", percent=-12)),
-        ("read", dict(path="../stores.csv")),
-        ("investigate", dict(metric="revenue", path="/etc/passwd")),
-        ("metrics", dict(provider="remote")),
+        ("investigate", {"metric": "revenue"}),
+        ("outlook", {"metric": "revenue"}),
+        ("check_change", {"metric": "revenue", "percent": -12}),
+        ("read", {"path": "../stores.csv"}),
+        ("investigate", {"metric": "revenue", "path": "/etc/passwd"}),
+        ("metrics", {"provider": "remote"}),
     ]:
-        requests.append(("tools/call", dict(name="gnomon_" + name, arguments=args)))
+        requests.append(("tools/call", {"name": "gnomon_" + name, "arguments": args}))
     lines = [
-        json.dumps(dict(jsonrpc="2.0", id=i, method=name, params=params))
+        json.dumps({"jsonrpc": "2.0", "id": i, "method": name, "params": params})
         for i, (name, params) in enumerate(requests)
     ]
     proc = subprocess.run(

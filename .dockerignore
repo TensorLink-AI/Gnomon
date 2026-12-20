@@ -1,17 +1,4 @@
-# The image needs only its build recipe and shipped package inputs. Do not send
-# credentials, private agent state, benchmark corpora or unrelated checkout files.
 *
-!Dockerfile
-!.dockerignore
-!pyproject.toml
-!build_hook.py
-!README.md
-!LICENSE
-!src/
-!src/**
-!skills/
-!skills/**
-**/__pycache__/
-**/*.py[cod]
-**/.env
-**/.env.*
+!src/gnomon/__init__.py
+!src/gnomon/mcp_server.py
+!src/gnomon/reader.py

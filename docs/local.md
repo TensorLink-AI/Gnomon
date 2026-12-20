@@ -10,11 +10,11 @@ From a clean checkout and an activated Python 3.11–3.13 virtual environment, r
 `python -m pip install .`. Create a synthetic project outside your repository.
 
 ```bash
-gnomon local demo ~/gnomon-shop
-gnomon local brief ~/gnomon-shop
-gnomon local show ~/gnomon-shop
-docker build --network none -t gnomon-local:pilot -f Dockerfile.local .
-gnomon local config ~/gnomon-shop --docker
+gnomon demo ~/gnomon-shop
+gnomon brief ~/gnomon-shop
+gnomon show ~/gnomon-shop
+docker build --network none -t gnomon-reader:2 .
+gnomon config ~/gnomon-shop --docker
 ```
 
 The build needs a local Python 3.12 slim image or permission to fetch it. Use a
@@ -80,10 +80,10 @@ omission. Without this file Gnomon checks coverage and arithmetic only.
 
 ## Operate and investigate
 
-Run one publisher at a time with `gnomon local refresh /absolute/project` after
+Run one publisher at a time with `gnomon refresh /absolute/project` after
 each UTC close. Pipe output to a protected local log or discard it. Monitor the
-exit code in your scheduler. Use `gnomon local brief /absolute/project` for people
-and `gnomon local show /absolute/project` for the current JSON report.
+exit code in your scheduler. Use `gnomon brief /absolute/project` for people
+and `gnomon show /absolute/project` for the current JSON report.
 
 | Refresh exit | Response |
 | --- | --- |
@@ -120,3 +120,15 @@ can reach the assistant provider. Aggregates can reveal sensitive facts through 
 groups or differencing across refreshes. Review `public/latest.json` before connecting.
 Keep source paths, customer names, notes, credentials and unrelated files out of
 the mount. Use a local model if even summaries must stay offline.
+
+## Publication boundary
+
+Reserve the entire public directory for `latest.json`. Symlinked directories
+and extra files cause refusal. Never write a source to that directory, even
+temporarily. The Docker mount exposes its contents to the container. Use
+trusted local storage and a single publisher. Atomic replacement requires the
+project and publication directory to share a filesystem.
+
+For a directly supervised reader run `gnomon serve /absolute/project/public/latest.json`.
+The CLI also accepts the pilot's optional `local` prefix. Recreate old Docker
+settings using `gnomon config /absolute/project --docker`.

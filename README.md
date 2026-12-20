@@ -1,85 +1,68 @@
 # Gnomon
 
-<!-- mcp-name: io.github.TensorLink-AI/gnomon -->
+**Give your AI assistant a weekly business briefing. Keep the records on your infrastructure.**
 
-**Give your AI assistant a weekly business briefing while keeping the underlying records on your own infrastructure.**
+> “Revenue fell 12%. Which stores account for it, and can we trust the figure?”
 
-> “Revenue fell 12%. Which stores account for the change? Can I trust the figure?”
+In the synthetic shop, weekly revenue fell from AUD 14,000 to AUD 12,320.
+North lost AUD 2,100 and South gained AUD 420. The arithmetic checks out.
+The shop hasn't supplied independent finance totals, so the next step is to
+reconcile North's receipts before concluding demand fell.
 
-In the included example, revenue falls from AUD 14,000 to 12,320. North accounts for a
-2,100 decline and South offsets 420. Gnomon verifies the percentage and reports whether
-the figures agree with independent daily totals. The figures alone cannot tell you
-whether customers bought less or a store stopped reporting transactions.
+## Try it locally
 
-## Quick start
+Use a fresh Python 3.11–3.13 virtual environment in this checkout.
 
-Use Python 3.11–3.13 and a virtual environment. Install this checkout for the local pilot.
-No model account, API key or runtime dependency is required.
-
-```bash
+```sh
 python -m pip install .
-gnomon local demo ~/gnomon-shop
-gnomon local brief ~/gnomon-shop
-gnomon local config ~/gnomon-shop
+gnomon demo ~/gnomon-shop
+gnomon brief ~/gnomon-shop
+gnomon show ~/gnomon-shop
 ```
 
-The last command prints settings for a local stdio MCP client. Merge the
-`gnomon-business` entry into the client's server configuration. Use the synthetic
-shop first. For business data follow the [isolated setup and data contract](docs/local.md).
+No runtime dependencies, account or hosted model required. The demo creates a
+new directory and refuses to overwrite an existing one.
 
-| Ask your assistant | Tool |
+## Connect an assistant
+
+From the checkout on a Unix host with a local Docker engine, run
+
+```sh
+docker build -t gnomon-reader:2 .
+gnomon config ~/gnomon-shop --docker
+```
+
+Merge the printed server entry into your stdio MCP client. The reader gets
+one read-only publication directory and no network. The operator keeps the
+database, private history and configuration. **Your assistant provider can see
+the approved summaries.** Review them first and restrict other agent tools.
+
+| Question | Read-only tool |
 | --- | --- |
-| Which approved metrics need attention? | `gnomon_metrics` |
-| What changed across the last two complete seven-day windows? | `gnomon_investigate` |
-| Is the reported percentage correct? | `gnomon_check_change` |
-| What is the next week's estimate and how large were historical errors? | `gnomon_outlook` |
+| What needs attention? | `gnomon_metrics` |
+| Which segments account for the movement? | `gnomon_investigate` |
+| Is the percentage change correct? | `gnomon_check_change` |
+| What could next week look like? | `gnomon_outlook` |
 
-**You control the disclosure.** The operator reads local CSV exports or SQLite views,
-runs checks, and publishes a summary locally. The four tools read only that publication.
-The optional Docker reader has networking disabled and mounts only the summary directory.
-Your AI host and its model provider can still receive the summaries. Review what you
-publish and restrict the host's other tools.
+## Operate
 
-## Run it daily
+Set up [your own daily CSV or SQLite extract](docs/local.md). Schedule
+`gnomon refresh /path/to/project` after close. It compares two seven-day
+windows, checks independent daily totals when provided, and scores two local
+forecast baselines on four historical weeks. Invalid inputs withhold the
+affected metric. Receipts link answers to local snapshots. Reports expire
+at UTC midnight.
 
-1. Define each approved metric, unit, expected segments and alert threshold in
-   `business.toml`. Segment breakdowns can stay private.
-2. Schedule `gnomon local refresh ~/gnomon-shop` after your daily close.
-   Missing days, duplicate rows and failed reconciliations withhold affected metrics.
-3. Use the exit code to route exceptions to a person. Every published report has a
-   local history copy, receipt and expiry. No continuous model calls are required.
+[Operator guide](docs/local.md) · [Agent instructions](skills/use-gnomon/SKILL.md) · [License](LICENSE)
 
-[Operator guide](docs/local.md) · [Assistant instructions](skills/use-gnomon/SKILL.md) · [All guides](docs/README.md)
+## Moving from the pilot
 
-## Developer toolkit
+This is the 2.0 alpha. Pilot `gnomon local …` commands still work. Rebuild
+the reader image and regenerate your MCP configuration. Install separately
+from version 1 if you need its general forecasting API, hosted services,
+remote connectors, ledger or research tools. The full pilot is preserved
+at Git revision `cd28e39d`. The 2.0 reader has no provider or arbitrary
+file tools. No live model comparison or production deployment is implied.
 
-The separate general-purpose runtime remains available for teams building custom
-models, backtests and outcome tracking. The released `gnomon-forecast==1.4.0`
-installation is separate from this checkout's pilot.
-
-`gnomon mcp serve` enables the developer interface. The agent gets 6 tools by default
-(`gnomon_inspect`, `gnomon_describe`, `gnomon_capabilities`, `gnomon_forecast`,
-`gnomon_evaluate`, `gnomon_read`). Its data and provider permissions are broader.
-Keep it separate from a restricted business connection.
-
-```python
-from gnomon import ForecastRequest, ForecastResult, InferenceEngine
-
-def my_forecaster(request):
-    return ForecastResult((request.history[-1],) * request.horizon)
-
-engine = InferenceEngine()
-engine.register("my-model", my_forecaster)
-execution = engine.forecast("my-model", ForecastRequest((10, 12, 11), 2))
-print(execution.result.point)
-```
-
-[Python](docs/python-api.md) · [CLI](docs/cli-reference.md) · [Developer MCP](integrations/mcp/README.md) · [Outcome ledger](docs/production/OPERATIONS.md)
-
-## Optional connectors
-
-Ephemeris and other remote providers require separate configuration in the developer
-runtime. The local briefing ignores those connections. Customer pilots and measured
-productivity gains remain pending.
-
-[Changelog](CHANGELOG.md) · [License](LICENSE) · A gnomon casts the shadow on a sundial.
+For development install `python -m pip install -e '.[dev]'` and run
+`pytest -q`. After building the image run `GNOMON_DOCKER=1 pytest -q`.
