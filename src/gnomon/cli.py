@@ -69,12 +69,14 @@ def _input_options(parser):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = _Parser(prog="gnomon", description="Run your time-series models and keep explicit evidence.")
+    parser = _Parser(prog="gnomon", description="Local business metrics for AI assistants. Start with gnomon local demo my-shop.")
     parser.add_argument("--version", action="version", version=f"gnomon {build_info()['build_id']}")
     errors = parser.add_mutually_exclusive_group()
     errors.add_argument('--compact-errors', dest='compact_errors', action='store_true', default=True, help='Reference the canonical error object (default)')
     errors.add_argument('--expanded-errors', dest='compact_errors', action='store_false', help='Include duplicate legacy rejection details')
     commands = parser.add_subparsers(dest="command", required=True)
+    from .local.operator import configure
+    configure(commands)
     commands.add_parser("schemas", help="List command and operator configuration schema entry points")
     connect = commands.add_parser("connect", help="Optionally connect Ephemeris; show signup and save a private credential")
     connect.add_argument("service", choices=["ephemeris"])
@@ -475,6 +477,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments = arguments[1:]
             return subprocess.call([sys.executable, *arguments])
         args = build_parser().parse_args(argv)
+        if args.command == "local":
+            from .local.operator import run
+            return run(args)
         args._explicit_fields = {item.split('=')[0][2:].replace('-', '_') for item in argv if item.startswith('--')}
         if args.command == "forecast":
             args.command = "infer"

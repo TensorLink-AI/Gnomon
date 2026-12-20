@@ -1,186 +1,85 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/TensorLink-AI/Gnomon/main/docs/assets/gnomon-logo.png" alt="Gnomon logo" width="180">
-</p>
-
 # Gnomon
 
 <!-- mcp-name: io.github.TensorLink-AI/gnomon -->
 
-**Gnomon is a forecasting toolkit for AI agents, with model comparison and memory
-of past results.**
+**Give your AI assistant a weekly business briefing while keeping the underlying records on your own infrastructure.**
 
-Agents can discover available models, run forecasts, compare them on historical
-outcomes, and retrieve relevant past results to inform future model choices.
-People and agents share Python, CLI and MCP interfaces with structured evidence
-behind the results.
+> “Revenue fell 12%. Which stores account for the change? Can I trust the figure?”
 
-Use your own forecasting software. Add a remote service or a persistent ledger
-when you need one.
+In the included example, revenue falls from AUD 14,000 to 12,320. North accounts for a
+2,100 decline and South offsets 420. Gnomon verifies the percentage and reports whether
+the figures agree with independent daily totals. The figures alone cannot tell you
+whether customers bought less or a store stopped reporting transactions.
 
 ## Quick start
 
-Python 3.11–3.13. No required third-party dependencies.
+Use Python 3.11–3.13 and a virtual environment. Install this checkout for the local pilot.
+No model account, API key or runtime dependency is required.
 
 ```bash
-python -m pip install 'gnomon-forecast==1.4.0'
-gnomon infer --provider last_value --request '{"history":[10,12,11],"horizon":2}'
+python -m pip install .
+gnomon local demo ~/gnomon-shop
+gnomon local brief ~/gnomon-shop
+gnomon local config ~/gnomon-shop
 ```
 
-From a checkout, use `python -m pip install .`; this also works before the
-versioned package is published. These docs describe the checkout, which may contain
-changes newer than an installed release. Use `gnomon environment` and
-`gnomon capabilities` to check the installed build and supported operations.
-The forecast command runs an offline baseline.
-To use your own local model, install Gnomon in the **same Python environment** as
-the model and its dependencies, then run that environment's `gnomon` or
-`python -m gnomon`. An isolated Gnomon environment cannot import PyTorch or
-another model library installed elsewhere.
+The last command prints settings for a local stdio MCP client. Merge the
+`gnomon-business` entry into the client's server configuration. Use the synthetic
+shop first. For business data follow the [isolated setup and data contract](docs/local.md).
 
-## Connect an agent
-
-[Agent reading index](llms.txt) · [Copyable MCP configurations](integrations/mcp/README.md)
-
-Use the [main agent workflow](skills/use-gnomon/SKILL.md) for connected tools,
-or [Python forecasting](skills/forecast-with-gnomon/SKILL.md) for scripts.
-The workflow is: **inspect → recall relevant evidence → forecast or compare →
-explain → review observed outcomes**. Skip steps the task does not need.
-A one-off calculation needs neither a ledger nor a model comparison.
-
-Run `gnomon mcp serve` in your agent host. The agent gets 6 tools by default:
-
-- `gnomon_inspect`: check data and freeze a reusable snapshot.
-- `gnomon_describe`: calculate an observed statistic.
-- `gnomon_capabilities`: find available models and their limits.
-- `gnomon_forecast`: run the selected model.
-- `gnomon_evaluate`: compare models on past data with an explicit budget.
-- `gnomon_read`: retrieve saved results without running the model again.
-
-A ledger adds `gnomon_ledger`, `gnomon_route` and `gnomon_memory`;
-optional time calculations add `gnomon_temporal`. Discover the tools actually
-available in the session instead of assuming every feature is enabled.
-
-Forecasting and evidence operations return an `agent_summary` (or an
-`agent_summary_read` call): the task scope, result, supporting evidence,
-limitations and available follow-ups. Large details
-remain retrievable without rerunning models. The host supplies observed outcomes
-and decides when to review them; follow-ups do not run automatically.
-
-Start the server with the [MCP quickstart](docs/quickstart-mcp.md).
-[Response semantics and schema discovery](docs/agent-operations.md) explain how
-to read results and recover from errors. Python, CLI and MCP share the session's
-execution contract; low-level Python engine/ledger objects retain native results.
-
-## Find the right workflow
-
-| Task | Start here |
+| Ask your assistant | Tool |
 | --- | --- |
-| Install or verify the Python environment | [Installation](docs/installation.md) |
-| Complete a first forecast and outcome review | [First run](docs/getting-started.md) |
-| Use connected tools as an agent | [Use Gnomon](skills/use-gnomon/SKILL.md) |
-| Forecast and save results in Python | [Python skill](skills/forecast-with-gnomon/SKILL.md) · [API](docs/python-api.md) |
-| Compare models on past observations | [Local evidence workflow](docs/local-evidence-workflow.md) |
-| Configure a router that learns from outcomes | [Adaptive routing](docs/adaptive-routing.md) |
-| Review measured gains from episodic memory | [Benchmark results and confidence intervals](docs/memory-benchmarks.md) |
-| Review recorded outcomes or recall lessons | [Ledger skill](skills/use-gnomon-ledger/SKILL.md) · [Memory](docs/memory-bridge.md) |
-| Research forecast-led trading | [Trading skill](skills/trade-with-gnomon/SKILL.md) |
-| Find an exact argument or resolve an error | [CLI/schema reference](docs/cli-reference.md) · [Troubleshooting](docs/troubleshooting.md) |
+| Which approved metrics need attention? | `gnomon_metrics` |
+| What changed across the last two complete seven-day windows? | `gnomon_investigate` |
+| Is the reported percentage correct? | `gnomon_check_change` |
+| What is the next week's estimate and how large were historical errors? | `gnomon_outlook` |
 
-[All guides](docs/README.md) group the detailed contracts and worked examples by task.
+**You control the disclosure.** The operator reads local CSV exports or SQLite views,
+runs checks, and publishes a summary locally. The four tools read only that publication.
+The optional Docker reader has networking disabled and mounts only the summary directory.
+Your AI host and its model provider can still receive the summaries. Review what you
+publish and restrict the host's other tools.
 
-## Bring your own model
+## Run it daily
 
-Register your model as a callable:
+1. Define each approved metric, unit, expected segments and alert threshold in
+   `business.toml`. Segment breakdowns can stay private.
+2. Schedule `gnomon local refresh ~/gnomon-shop` after your daily close.
+   Missing days, duplicate rows and failed reconciliations withhold affected metrics.
+3. Use the exit code to route exceptions to a person. Every published report has a
+   local history copy, receipt and expiry. No continuous model calls are required.
+
+[Operator guide](docs/local.md) · [Assistant instructions](skills/use-gnomon/SKILL.md) · [All guides](docs/README.md)
+
+## Developer toolkit
+
+The separate general-purpose runtime remains available for teams building custom
+models, backtests and outcome tracking. The released `gnomon-forecast==1.4.0`
+installation is separate from this checkout's pilot.
+
+`gnomon mcp serve` enables the developer interface. The agent gets 6 tools by default
+(`gnomon_inspect`, `gnomon_describe`, `gnomon_capabilities`, `gnomon_forecast`,
+`gnomon_evaluate`, `gnomon_read`). Its data and provider permissions are broader.
+Keep it separate from a restricted business connection.
 
 ```python
 from gnomon import ForecastRequest, ForecastResult, InferenceEngine
 
 def my_forecaster(request):
-    # Replace this baseline with your preferred model.
     return ForecastResult((request.history[-1],) * request.horizon)
 
 engine = InferenceEngine()
 engine.register("my-model", my_forecaster)
 execution = engine.forecast("my-model", ForecastRequest((10, 12, 11), 2))
-print(execution.result.point)  # (11.0, 11.0)
+print(execution.result.point)
 ```
 
-StatsForecast, NeuralForecast, Darts or your own code: wrap the call and return a
-`ForecastResult`. Use `register_factory` for a fresh model on each evaluation fold.
-Gnomon checks inputs and outputs; you choose and install the model software.
-See [provider integration](docs/production/INFERENCE.md).
-
-For a scoreable ledger record, give the forecast a nonempty `series_id` and
-explicit `future_timestamps`. Every ledger timestamp needs an explicit timezone
-such as `+00:00`; each actual must use the forecast's exact `series_id`, unit and
-one of its future timestamps. The [first-run guide](docs/getting-started.md#record-and-score-a-forecast)
-shows the complete CLI loop.
+[Python](docs/python-api.md) · [CLI](docs/cli-reference.md) · [Developer MCP](integrations/mcp/README.md) · [Outcome ledger](docs/production/OPERATIONS.md)
 
 ## Optional connectors
 
-Local models need no account. To connect optional Ephemeris models, run
-`gnomon connect ephemeris`; enter credentials in the hidden terminal prompt.
-For Hermes, `gnomon connect ephemeris --install-hermes-skill` installs native
-secure setup. See [connection setup](docs/ephemeris-onboarding.md).
+Ephemeris and other remote providers require separate configuration in the developer
+runtime. The local briefing ignores those connections. Customer pilots and measured
+productivity gains remain pending.
 
-
-Ephemeris is one connector for remote time-series inference. Set its deployment
-URL and credentials in operator configuration; they are never agent tool arguments.
-Local models work without it.
-See [connector setup](docs/production/INFERENCE.md#ephemeris).
-Agents can follow the portable [Ephemeris setup skill](skills/setup-gnomon-ephemeris/SKILL.md)
-for installation, credentials, MCP configuration and API documentation links.
-For trading research and execution workflows across brokers, exchanges and
-competitions, use [Trade with Gnomon](skills/trade-with-gnomon/SKILL.md), including
-StatsForecast and Ephemeris integration examples.
-
-## Keep the history straight
-
-The optional SQLite ledger saves forecasts, revised actuals, scores and decisions.
-Later corrections do not overwrite earlier predictions. You can ask what was known
-at a particular time, find forecasts that need scoring, and compare models on
-matched past results. Reading stored evidence does not rerun models. Gnomon does
-not automatically retrain them.
-
-Two kinds of memory serve different purposes: [router episodic memory](docs/adaptive-routing.md#episodic-memory)
-uses similar completed forecasts to select a model; [agent evidence recall](docs/memory-bridge.md)
-returns recorded decisions and lessons for an agent to inspect. Recalling a lesson
-does not itself choose a model or validate its written explanation.
-
-Optional date and time tools handle timezones, calendar shifts, intervals and event
-order. They calculate supplied facts; they do not claim to improve an LLM's reasoning.
-
-## Related tools and research
-
-Gnomon brings model discovery, forecasting, evaluation and outcome review into a
-shared agent workflow. Several projects cover related parts of that workflow:
-
-| Project | Focus and overlap |
-| --- | --- |
-| [sktime-mcp](https://github.com/sktime/sktime-mcp) | Exposes sktime's estimator registry and execution through MCP so agents can discover, compose and run time-series workflows. |
-| [AutoGluon-TimeSeries](https://auto.gluon.ai/stable/tutorials/timeseries/forecasting-quick-start.html) | Automates training, selection and ensembling across forecasting models. |
-| [Darts](https://github.com/unit8co/darts) | Provides a common Python interface for forecasting models, backtesting, covariates and ensembles. |
-| [Nixtla / TimeGPT](https://github.com/Nixtla/nixtla) | Provides a pretrained forecasting model and API tooling for forecasting and anomaly detection. |
-| [FASE](https://arxiv.org/abs/2609.32689) | Research on forecasting agents that combine episodic memory with online ranking-policy learning from delayed outcomes. |
-
-Forecasting libraries can supply models through Gnomon's
-[provider interface](docs/production/INFERENCE.md). Gnomon adds recorded outcomes
-and evidence retrieval around those calls; model software is installed separately.
-Its optional [FASE-inspired memory settings](docs/adaptive-routing.md#episodic-memory)
-implement parts of the research approach, not the paper's full agent or learned
-ranking policy. [Matched replay results](benchmarks/memory_release_eval/RESULTS.md)
-were mixed, so these settings remain opt-in. Gnomon does not claim superior
-forecasting accuracy over the projects above.
-
-## Status and guides
-
-The provider-neutral execution API is stable. Live-service verification and a
-real-agent comparison remain pending. A forecast is not permission to act; model quantiles are not proof
-of calibrated uncertainty. See [validation and limits](docs/agent-evaluation.md).
-
-- [First run](docs/getting-started.md) · [Python API](docs/python-api.md) · [CLI](docs/cli-reference.md)
-- [Ledger](docs/production/OPERATIONS.md) · [Time calculations](docs/production/TEMPORAL.md) · [All docs](docs/README.md)
-- [Changelog](CHANGELOG.md)
-
-*A gnomon is the part of a sundial that casts the shadow.*
-
-Shared agents: [self-hosted remote MCP and optional Ditto memory](docs/hosting/README.md), with project-scoped credentials, durable evidence and restart-tested handoffs.
+[Changelog](CHANGELOG.md) · [License](LICENSE) · A gnomon casts the shadow on a sundial.

@@ -1,5 +1,6 @@
 # Connect Gnomon
 
+For business summaries use [the restricted local reader](../../docs/local.md). The developer recipes below have broader access.
 Inspect time series, forecast with your models, compare forecasts, and review observed outcomes.
 
 Use [installed.json](installed.json) with an existing Gnomon installation. Set

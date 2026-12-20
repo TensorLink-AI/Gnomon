@@ -1,5 +1,6 @@
 # CLI reference
 
+`gnomon local` publishes approved weekly reports and serves read-only MCP. See [local setup](local.md).
 `gnomon capabilities --task forecast` returns task availability and an example;
 see [task discovery](discovery-and-listings.md#installed-task-discovery).
 

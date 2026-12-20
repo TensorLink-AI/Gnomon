@@ -1,5 +1,6 @@
 # Gnomon documentation
 
+Start with [private weekly briefings](local.md) to connect an assistant to approved business summaries.
 - [Discovery and listings](discovery-and-listings.md): task discovery, registry metadata and publication prerequisites.
 
 Start with the task you need to complete. The [main agent workflow](../skills/use-gnomon/SKILL.md)

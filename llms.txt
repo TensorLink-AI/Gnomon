@@ -1,5 +1,6 @@
 # Gnomon
 
+For approved business metrics use [local briefings](https://github.com/TensorLink-AI/Gnomon/blob/main/docs/local.md). Start with gnomon_metrics and stop on withheld results.
 > Inspect time series, forecast with your models, compare forecasts, and review observed outcomes.
 
 Gnomon is the `gnomon-forecast` Python distribution, imported as `gnomon`, with Python, CLI and stdio MCP interfaces. Three local reference baselines work without credentials. Custom models, remote services and a ledger are optional. This index describes the source checkout; installed capabilities and schemas are authoritative for that installation.

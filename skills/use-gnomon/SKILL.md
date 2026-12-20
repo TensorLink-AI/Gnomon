@@ -1,17 +1,19 @@
 ---
 name: use-gnomon
-description: Use Gnomon's MCP/CLI tools to inspect series, forecast with chosen models, backtest and compare them, read saved results and do date calculations. Use when gnomon_* tools are connected; for Python forecasting use forecast-with-gnomon, for past-outcome review use-gnomon-ledger.
+description: Use when connected Gnomon tools are available for private business briefings, forecasting, backtesting and evidence review.
 ---
 
 # Use Gnomon
 
-Follow the session's schemas and the user's chosen model. Ephemeris is optional;
-local models need no account. Usual order: `gnomon_capabilities` when names or
-inputs are unknown; `gnomon_inspect`/`gnomon_describe` for file or store data;
-`gnomon_forecast` with an explicit provider; `gnomon_evaluate` to compare models;
-`gnomon_read` for partial results; `gnomon_ledger`/`gnomon_memory` when exposed.
+Start business briefings with `gnomon_metrics`. Only use listed aliases for
+`gnomon_investigate`, `gnomon_check_change` and `gnomon_outlook`. Stop on holds.
+Cite dates, units, control status and receipt. Repeat reads if receipts change.
+Contributions cannot establish cause. Historical errors give no guarantees.
 
-## Task discovery and results
+## Developer tools
+
+Follow session schemas and the user's model choice. Discover available
+providers via `gnomon_capabilities`. Local models need no account.
 
 Use capabilities `tasks`, then `{"task":"forecast"}` for
 setup and a schema/template. Older builds: `schema_tool`.

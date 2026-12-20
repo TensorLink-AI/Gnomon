@@ -1,0 +1,4 @@
+FROM python:3.12-slim
+COPY src/gnomon /usr/local/lib/python3.12/site-packages/gnomon
+USER 65534:65534
+ENTRYPOINT ["python","-IB","-m","gnomon","local","serve","/reports/latest.json"]
