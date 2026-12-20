@@ -47,6 +47,28 @@ def main(argv=None):
     forecast.add_argument(
         "--out", type=Path, help="New private JSON file for later scoring"
     )
+    market = actions.add_parser(
+        "market", help="As-of hourly forecast from dated market vintages"
+    )
+    market.add_argument("path", type=Path)
+    market.add_argument("--as-of", required=True)
+    market.add_argument("--symbol", required=True)
+    market.add_argument("--calendar", type=Path)
+    market.add_argument("--checkpoint", type=Path)
+    market.add_argument("--out", type=Path, required=True)
+    view = actions.add_parser(
+        "market-serve", help="Serve one pinned market forecast over MCP"
+    )
+    view.add_argument("path", type=Path)
+    view.add_argument("--pin", required=True)
+    verify = actions.add_parser(
+        "market-score", help="Score all 48 forecast closes at a dated cutoff"
+    )
+    verify.add_argument("path", type=Path)
+    verify.add_argument("--actuals", type=Path, required=True)
+    verify.add_argument("--as-of", required=True)
+    verify.add_argument("--pin", required=True)
+    score.add_argument("--pin", help="Previously recorded forecast receipt")
     score.add_argument("--actuals", type=Path, required=True)
     review_cmd = actions.add_parser(
         "review", help="Compare an archived forecast with the current matching week"
@@ -88,6 +110,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     try:
+        if args.mode in ("market", "market-serve", "market-score"):
+            from .market import run
+
+            return run(args)
         if args.mode in ("forecast", "score"):
             from .series import run
 

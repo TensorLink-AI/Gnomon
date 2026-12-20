@@ -306,3 +306,40 @@ absolute errors before rounding. The score includes an `actuals_hash` to
 distinguish revisions of the observed values. This and the forecast receipt
 are local consistency checks. Neither establishes when the inputs were available.
 Keep stdout private as well as the saved file.
+
+## Hourly market snapshots
+
+Use a private CSV with exactly `symbol,time,available_at,close`. Time is
+the **exclusive end** of the completed hourly bar. Use UTC offsets. Supply
+each revision as a separate row with its actual first availability to you.
+Gnomon selects the last available version at the requested cutoff and rejects
+duplicates, gaps and releases before close. At least 48 completed bars are
+required. The last 2,048 are used. For session markets pass `--calendar FILE`
+with ordered ISO close times, one per line, covering the entire input through
+48 future closes. Supply the venue's holiday and session schedule as known
+at origin. Only full hourly bars are supported. The default is continuous UTC.
+
+```bash
+gnomon market bars.csv --symbol BTC --as-of 2026-12-20T00:00Z --out btc.json
+gnomon market-serve btc.json --pin RECEIPT
+gnomon market-score btc.json --pin RECEIPT --actuals later.csv --as-of 2026-12-22T01:00Z
+```
+
+The first command uses last value. Add `--checkpoint /data/cascade-market/u191`
+to use the local frozen model on CPU with Timestral 1.0.0, PyTorch, NumPy
+and IANA zone data in the operator environment. Pinned weights, metadata
+and config must be present. Known session flags use MarketCast's US Eastern
+weekend, rollover and regular-hours convention at bar starts. Output is
+48 pointwise hourly medians and 10th/90th percentiles, not joint paths.
+Model inference rejects origins through 2026-10-09 00:00 UTC. This checks
+the stated study cutoff, not possible pretraining contamination.
+
+Keep the printed receipt independently before revealing outcomes. The
+market MCP server is a separate stdio command for one approved forecast,
+with no path arguments on the tool and no trading access. Do not mount raw
+market files into the weekly reader. Scores report MAE, a last-close reference,
+observed band coverage and whether local creation preceded the first target.
+Neither a local clock nor a checksum proves issuance time. For prospective
+claims have a separate trusted system record the pin and time before outcomes.
+The source owner must attest availability and venue identity. For ordinary
+series use `gnomon score ... --pin RECEIPT` to check an independently held pin.

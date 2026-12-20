@@ -221,6 +221,7 @@ def score(args):
     receipt = batch.pop("receipt")
     if (
         batch["format"] != "gnomon.series.v1"
+        or (args.pin and args.pin != receipt)
         or receipt != fingerprint(batch)
         or args.series != batch["series"]
         or args.unit != batch["unit"]
@@ -272,22 +273,24 @@ def run(args):
         )
         return 2
     content = json.dumps(result, indent=2)
-    if args.mode == "forecast" and args.out:
-        if any(
-            part.casefold() == "public"
-            for path in (args.out.absolute(), args.out.resolve())
-            for part in path.parent.parts
-        ):
-            print(
-                json.dumps({"status": "withheld", "reason": "private_output_required"})
-            )
-            return 2
-        with open(
-            args.out,
-            "x",
-            encoding="utf8",
-            opener=lambda path, flags: os.open(path, flags, 0o600),
-        ) as file:
-            file.write(content + "\n")
+    if args.mode == "forecast" and args.out and save(args.out, content):
+        return 2
     print(content)
     return 0
+
+
+def save(path, content):
+    if any(
+        part.casefold() == "public"
+        for path in (path.absolute(), path.resolve())
+        for part in path.parent.parts
+    ):
+        print(json.dumps({"status": "withheld", "reason": "private_output_required"}))
+        return 2
+    with open(
+        path,
+        "x",
+        encoding="utf8",
+        opener=lambda path, flags: os.open(path, flags, 0o600),
+    ) as file:
+        file.write(content + "\n")
